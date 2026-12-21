@@ -1,0 +1,76 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Семеро • Пять боёв</title>
+<style>
+*{box-sizing:border-box}body{background:#10181c;color:#eee8d6;font:16px/1.5 system-ui;margin:3vh auto;padding:0 3%;max-width:1240px}small,b{color:#eabd79;letter-spacing:2px;font-size:12px}h1,h2{font:normal clamp(26px,4vw,42px) Georgia;margin:5px 0 18px}nav,footer,section,aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,select{background:#1c292e;color:#cbd7d5;border:1px solid #374549;border-radius:6px;padding:10px 15px;font:inherit;cursor:pointer}nav button{flex:auto}button:hover{border-color:#eabd79}.on{background:#eabd79;color:#151b1d}main{display:grid;grid-template-columns:3fr 1fr;gap:24px;margin:20px 0}canvas{display:block;width:100%;border-radius:10px}article{min-width:0}footer{margin-top:10px}input{flex:1;min-width:65px;accent-color:#eabd79}p{color:#b8c8c8;margin:10px 0}h2{font-size:28px;margin:8px 0}aside button{width:100%;text-align:left}#note{color:#ffe2ac}#phase{background:#1e2c31;padding:10px 14px;border-left:3px solid #70dac6;margin-top:12px}hr{border:0;border-top:1px solid #374549} @media(max-width:850px){main{display:block}aside button{width:auto}summary{margin-top:20px}button,select{font-size:14px;padding:8px}body{font-size:15px}}
+</style>
+<small>ЭКСПЕДИЦИЯ СЕМИ ГЕРОЕВ　 /　 RTT</small><h1>Пять способов командовать</h1>
+<nav id="tabs"></nav><main><article><canvas width=1000 height=580 id="field"></canvas>
+<footer><button id="play">Ⅱ</button><button id="reset">↺</button><input id="seek" aria-label="Время" type=range min=0 max=18 step=.01 value=0><span id="time"></span><select id="speed"><option value=".5">×0.5</option><option selected value="1">×1</option><option value="2">×2</option></select></footer>
+<div id="phase"></div></article>
+<div><small id="level"></small><h2 id="title"></h2><p id="desc"></p><b>СРАВНИ ПРИКАЗЫ</b><aside id="orders"></aside><p id="note"></p><hr><p id="cost"></p></div></main>
+<hr><p>Бирюзовые — семеро героев. Красные — противники. Каждая сцена длится 18 секунд и повторяется. Приказ переключает постановочную ветку на текущей секунде. Пробел — пауза, 1–5 — сцены.</p>
+<script>
+const D=[
+['Свободное поле','Схватка у рощи','7 × 7 · ВЫСОКОЕ МИКРО','Выделяешь героев по одному или рамкой. Щиты связывают центр, двое мечников получают отдельный маршрут.','Всем в центр','Обойти с севера','Четверо давят на передний ряд. Оба вражеских стрелка свободно ведут огонь.','Двое заходят за спину и вынуждают лучников бежать. В центре остаются всего два щита.','Средняя сложность. В 2D главная задача — развести бойцов у одной цели.','Отряды сближаются','Щиты встречают первую атаку','Стрелки продолжают обстрел','Мечники гонят стрелков в лес'],
+['Высота','Склон над бродом','7 × 18 · СРЕДНЕЕ МИКРО','Управляешь секцией стрелков и заслоном. Важны дальность с высоты, время полёта и место, где собьются враги.','Стрелять с гребня','Спуститься к броду','Дальний залп накрывает резерв ещё на подходе. Заслон держит русло в одиночку.','На короткой дистанции залп ложится плотнее. У стрелков почти не осталось места для отхода.','Выше средней. Для эффекта глубины хватит спрайтов на 3D-рельефе. Понадобится проверка линии огня.','Враги спускаются к воде','Стрелки выбирают точку залпа','Стрелы падают за первой шеренгой','Залп встречает передний ряд'],
+['Подземелье','Галерея огней','7 × 12 · МАЛО МИКРО','Задаёшь путь всей группе. В дверях герои сами идут колонной. За спиной появляется погоня.','Оставить арьергард','Бежать к выходу','Двое держат проход, пятеро уходят. Как вернуть отставших, когда дверь начнёт закрываться?','Семеро уходят вместе. Преследователи прорываются в последний зал вслед за ними.','Средняя сложность. Самый доступный старт — заранее расставленные точки прохода и места для защиты дверей.','Колонна покидает караульный зал','Из темноты выходит погоня','Двое перекрывают горловину','Погоня врывается в зал'],
+['Строй','Кольцо на поляне','7 × 24 · МАЛО МИКРО','Ведёшь один подвижный строй. Выбираешь его форму и направление. Бойцы сами занимают места вокруг знамени.','Замкнуть кольцо','Пробить клином','Стрелки под защитой, но с каждой секундой вокруг больше врагов.','Клин пробивает восточный край. Враг сзади догоняет последних героев.','Средняя на открытых аренах. В тесном данже потребуется переход в колонну.','Отряд выходит на поляну','Противник охватывает фланги','Кольцо держится под натиском','Восточный край расступается'],
+['Охота','Страж цистерны','7 × 1 · ТОЧНОЕ МИКРО','Видишь замах великана. Ведёшь одного героя с приманкой, остальные атакуют сами. Можно увести удар или прервать его.','Увести удар','Сбить замах','Мечник ведёт великана на юг и выскакивает из зоны удара. Остальные бьют в спину.','Щитоносец таранит стража до удара. Пока тот оглушён, группа сближается.','Просто для одного босса. Дорого для десятков уникальных врагов, каждому нужны читаемые атаки.','Мечник привлекает внимание','Красный круг показывает место удара','Молот разбивает плиты','Страж оглушён']
+];
+const $=id=>document.getElementById(id),c=$('field').getContext('2d'),{sin,cos,PI}=Math;
+let m=0,b=0,t=0,run=true,last=performance.now();
+function pick(i,j=0){if(i!==m)t=0;m=i;b=j;let d=D[i];['title','level','desc','note','cost'].forEach((id,k)=>$(id).textContent=d[[1,2,3,6+b,8][k]]);$('tabs').innerHTML=D.map((a,k)=>'<button class="'+(i===k?'on':'')+'" onclick="pick('+k+')">0'+(k+1)+'　'+a[0]+'</button>').join('');$('orders').innerHTML=[0,1].map(k=>'<button class="'+(j===k?'on':'')+'" onclick="pick(m,'+k+')">'+d[4+k]+'</button>').join('')}
+pick(0);function pause(){run=!run;$('play').textContent=run?'Ⅱ':'▶'}
+$('play').onclick=pause;$('reset').onclick=()=>t=0;$('seek').oninput=e=>t=+e.target.value;onkeydown=e=>{if(e.code==='Space'){e.preventDefault();pause()}if(/^[1-5]$/.test(e.key))pick(+e.key-1)}
+function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
+function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
+function path(a,f,w=0){c.beginPath();a.forEach(([x,y])=>c.lineTo(x,y));if(w){c.strokeStyle=f;c.lineWidth=w;c.stroke()}else{c.fillStyle=f;c.fill()}}
+function light(x,y,r,f){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,f);g.addColorStop(1,'transparent');oval(x,y,r,r,g)}
+let q=(a,z)=>Math.min(1,Math.max(0,(t-a)/(z-a))),mix=(a,z,u)=>a+(z-a)*u,R=i=>Math.abs(sin(i*347.1)*634.5)%1;
+function tree(x,y){oval(x,y,31,10,'#111c2299');box(x-5,y-36,10,36,'#463d31');for(let i=0;i<3;i++)path([[x-32+i*5,y-10-i*18],[x,y-67-i*13],[x+32-i*5,y-10-i*18]],['#152d2a','#204039','#325449'][i])}
+function unit([x,y,e,i,bow,big,hit]){c.save();c.translate(x,y);let s=big?2.55:1;c.scale((m===2 ? !e && i>=5 && !b && t>11 : e)?-s:s,s);let f=e?'#fc7965':'#65e3cd',dark=e?'#883f39':'#1b7774',a=sin(t*8+i*2);
+oval(0,1,19,7,'#08131aaa');oval(0,1,16,5,f);oval(0,1,14,4,'#182832');box(-8,-10+a*2,6,10,'#181d24');box(3,-10-a*2,6,10,'#181d24');c.translate(hit?4*a:0,-Math.abs(a)*2);path([[-9,-26],[-15,-4],[10,-6],[8,-26]],dark);box(-7,-25,15,15,f);box(-7,-14,15,4,'#554439');oval(0,-31,11,11,'#222833');oval(1,-32,9,9,'#eac799');box(-9,-33,20,5,'#232732');box(4,-32,3,2,'#fff5bb');path([[-11,-34],[-8,-41],[0,-45],[9,-40],[11,-34]],bow?dark:'#a1b4bd');box(-11,-36,23,3,f);
+if(bow){path([[13,-36],[20,-21],[13,-7],[13,-36]],'#ffc775',2)}else{c.save();c.translate(10,-16);c.rotate(hit?1+a*.9:.3);box(-2,-29,4,26,'#e7eff0');box(-6,-6,12,3,'#ffcb73');if(big)box(-11,-29,22,12,'#94a0a6');c.restore();oval(-6,-16,10,11,'#e3c493');oval(-6,-16,8,9,dark);oval(-6,-16,3,3,f)}
+c.restore()}
+function arrow(x,y,X,Y,i){let u=(t*.66+i*.32)%1,A=mix(x,X,u),B=mix(y,Y,u)-sin(u*PI)*(m===1?112:47);path([[A-(X-x)*.045,B-(Y-y)*.045+cos(u*PI)*8],[A,B]],'#ffe5a2',2.6);if(u>.86)light(X,Y,27,'#ffbf58')}
+function draw(){
+let U=[],shots=[],u=q(0,7),v=q(7,14),w=q(11,17),add=(x,y,e,i,r=false,g=false,h=t>7)=>U.push([x,y,e,i,r,g,h]);
+box(0,0,1000,580,['#405846','#63674b','#111821','#47563b','#353c49'][m]);
+if(m===0){path([[0,410],[450,270],[1000,315]],'#72654d',176)}
+if(m===1){for(let j=0;j<5;j++)path([[0,0],[465-j*53,0],[412-j*53,280],[520-j*53,580],[0,580]],['#343f3a','#586145','#747954','#8a885d','#9d9564'][j]);path([[612,0],[507,300],[635,580]],'#365965',100);for(let i=0;i<70;i++)box(573-100*sin(R(i)*PI)+R(i+83)*65,R(i)*580,18,2,'#a3d6cb55')}
+for(let i=0;i<1350;i++)box(R(i)*1000,R(i+63)*580,2+R(i+32)*7,2,i%2?'#ffffff13':'#00000020');
+if([0,1,3].includes(m))for(let i=0;i<42;i++)tree(R(i)*1000,i<21?R(i+3)*87:540+R(i+2)*96);
+if(m===0){
+for(let i=0;i<7;i++){let r=i>=4,l=b&&i>=2&&!r,y=188+i*68;
+add(l?mix(178,740,q(0,10))+w*115:mix(r?95:198,r?315:465,u),l?mix(140+(i-2)*60,92+(i-2)*53,u)+v*138:r?205+(i-4)*107:y,0,i,r);
+add(i<5?mix(844,511,u):760+w*b*187,i<5?153+i*68:234+(i-5)*102,1,i,i>=5)}
+for(let i=0;i<3;i++)shots.push([U[8+i*2],U[1+4*i],i]);if(!b||t<10)for(let i=0;i<2;i++)shots.push([U[11+2*i],U[i*2],i])}
+if(m===1){
+for(let i=0;i<7;i++)add(i<3?340+u*111:135+b*u*218,i<3?224+74*i:165+92*(i-3),0,i,i>=3);
+for(let i=0;i<18;i++){let j=i%6,k=Math.floor(i/6);if(t>9+k+j*.65&&k===(b?0:2)){oval(515+k*68,152+j*59,14,6,'#512f27');continue}add(mix(765+k*73,506+k*68,u),152+j*59,1,i)}
+for(let i=3;i<7;i++)shots.push([U[i],[mix(765,506,u)+(b?0:136),152+(i-2)*59],i])}
+if(m===2){
+let cam=q(0,16)*(b?760:715);c.save();c.translate(-cam,0);
+for(let [x,y,W,H] of [[0,100,553,400],[550,235,330,130],[880,65,580,460],[1460,220,400,160]]){
+box(x,y-23,W,H+23,'#5b6170');box(x,y,W,H,'#282e38');for(let i=0;i<W;i+=56)for(let j=0;j<H;j+=40)box(x+i,y+j,Math.min(W-i,54),Math.min(H-j,38),'#414650')}
+for(let x of [120,460,852,1000,1380,1580])for(let y of [210,390]){box(x-13,y-37,26,45,'#20252f');box(x-18,y-42,36,10,'#69717b');light(x,y-25,127,'#ffa43688');oval(x,y-29,5,9+sin(t*7), '#ffdf89')}
+for(let i=0;i<7;i++){let rear=i>=5&&!b,X=330+q(0,17)*1310-i*53;add(rear?Math.min(906,X):X,302+(i%2?34:-24)+(X>990&&!rear?sin(i*3.8)*85:0),0,i,i===3||i===4,false,rear&&t>12)}
+for(let i=0;i<12;i++){let X=-35+q(2,16)*(b?1390:899)-Math.floor(i/2)*43;add(X,277+i%2*59,1,i,false,false,!b&&t>15)}
+if(t>8&&!b)shots.push([U[4],U[7],2]);light(U[0][0],300,250,'#ffdc8633')}
+if(m===3){
+let X=210+u*274+b*v*302;
+for(let i=0;i<7;i++){let a=i*PI*2/5;add(X+mix(-Math.floor(i/2)*51,b?-Math.floor((i+1)/2)*45:i<5?cos(a)*96:0,u),305+mix(i%2?35:-35,b?(i%2?1:-1)*Math.floor((i+1)/2)*44:i<5?sin(a)*85:i===5?26:-26,u),0,i,i>=5)}
+for(let i=0;i<24;i++){let a=i*PI/12,r=1-q(2,12);add(484+cos(a)*(145+r*405)+b*v*(cos(a)>0?188:258),305+sin(a)*(129+200*r)+b*v*(sin(a)>=0?1:-1)*118,1,i)}
+shots.push([U[5],U[10],1],[U[6],U[26],2])}
+if(m===4){
+for(let j=5;j>0;j--){oval(505,300,j*90,j*50,'#202731');oval(505,299,j*90-3,j*50-3,j%2?'#474957':'#393e4a')}
+for(let i=0;i<12;i++){let a=i*PI/6;oval(505+400*cos(a),300+220*sin(a),7,5,'#e4b372')}
+let z=q(5,10);if(t>5&&t<10){oval(566,411,124,82,'#ff604986');oval(566,411,124*z,82*z,'#ffb26985')}
+if(t>=10&&t<12){let x=b?597:566,y=b?288:411;oval(x,y,130*q(10,12),80*q(10,12),b?'#7affea55':'#ffbb6055');light(x,y,160*(1-q(10,12)),'#ffdf84')}
+for(let i=0;i<7;i++){let a=2.65+i*.65;add(i===0?mix(255,566,u)-q(8,10)*192:mix(125+i*33,595+cos(a)*(i>4?206:99),u)+(i===1&&b?q(8,10)*55:0),i===0?411:mix(115+i*43,287+sin(a)*(i>4?152:99),u),0,i,i>=5)}
+add(767-u*165,246+u*54+(b?0:45*q(9,10)),1,0,false,true,!b&&t>9&&t<11);shots.push([U[5],U[7],3],[U[6],U[7],4])}
+U.slice().sort((a,b)=>a[1]-b[1]).forEach(unit);if(t>3)shots.forEach(([A,B,i])=>arrow(A[0],A[1]-25,B[0],B[1]-17,i));
+if(m===2)c.restore();
+let G=c.createRadialGradient(500,290,240,500,290,580);G.addColorStop(0,'transparent');G.addColorStop(1,'#070c15bb');box(0,0,1000,580,G);
+$('phase').textContent=D[m][t<5?9:t<10?10:11+b];$('time').textContent=Math.floor(t)+' / 18 с';$('seek').value=t}
+function frame(now){if(run)t=(t+Math.min(.1,(now-last)/1000)*+$('speed').value)%18;last=now;draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script></html>

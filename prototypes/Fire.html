@@ -1,0 +1,64 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Семеро • Огненный разлом</title>
+<style>
+*{box-sizing:border-box}body{background:#10181c;color:#eee8d6;font:16px/1.5 system-ui;margin:3vh auto;padding:0 3%;max-width:1240px}small,b{color:#eabd79;letter-spacing:2px;font-size:12px}h1,h2{font:normal clamp(26px,4vw,42px) Georgia;margin:5px 0 18px}nav,footer,section,aside{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,select{background:#1c292e;color:#cbd7d5;border:1px solid #374549;border-radius:6px;padding:10px 15px;font:inherit;cursor:pointer}nav button{flex:auto}button:hover{border-color:#eabd79}.on{background:#eabd79;color:#151b1d}main{display:grid;grid-template-columns:3fr 1fr;gap:24px;margin:20px 0}canvas{display:block;width:100%;border-radius:10px}article{min-width:0}footer{margin-top:10px}input{flex:1;min-width:65px;accent-color:#eabd79}p{color:#b8c8c8;margin:10px 0}h2{font-size:28px;margin:8px 0}aside button{width:100%;text-align:left}#note{color:#ffe2ac}#phase{background:#1e2c31;padding:10px 14px;border-left:3px solid #70dac6;margin-top:12px}hr{border:0;border-top:1px solid #374549} @media(max-width:850px){main{display:block}aside button{width:auto}summary{margin-top:20px}button,select{font-size:14px;padding:8px}body{font-size:15px}}
+</style>
+<style>body{background:#100f1d}small,b,#note{color:#ffac76}.on{background:#ff9e68}button,select{background:#242139;border-color:#49405b}#phase{background:#211f33}label{display:block;margin:12px 0}input{accent-color:#ff956a;min-width:0}</style>
+<small>ЭКСПЕДИЦИЯ СЕМИ ГЕРОЕВ　 /　 RTT　 02</small><h1>Огненный разлом</h1><main><article><canvas width=1000 height=580 id="field"></canvas>
+<footer><button id="play">Ⅱ</button><button id="reset">↺</button><input id="seek" aria-label="Время" type=range min=0 max=18 step=.01 value=0><span id="time"></span><select id="speed"><option value=".5">×0.5</option><option selected value="1">×1</option><option value="2">×2</option></select></footer>
+<div id="phase"></div></article>
+<div><small>7 × 18　 /　 ЛЕСНОЙ ТРАКТ</small><h2>Один маг в отряде</h2><p>Четверо держат фронт, двое прикрывают из луков. Маг в янтарном плаще готовит один мощный удар.</p><b>КУДА УДАРИТЬ</b><aside><button id="front" class="on" onclick="aim(0)">В передний ряд</button><button id="back" onclick="aim(1)">В глубину толпы</button></aside><p id="note"></p><hr><label>Сила отлёта　<output id="val">100%</output><br><input style="width:100%" id="force" type="range" min="0" max="150" value="100"></label><label><input type=checkbox checked id="fx"> Вспышка и тряска камеры</label><button onclick="t=7.3;if(!run)pause()">↺ Повторить бросок</button></div></main><hr><p>Пробел — пауза. Меняй силу и цель даже на паузе. Длительность сцены — 18 секунд. Движение отрядов задано заранее, полёт и отскок рассчитываются по силе удара.</p><script>
+const $=id=>document.getElementById(id),c=$('field').getContext('2d'),{sin,cos,PI}=Math;
+let m=0,b=0,t=0,run=true,last=performance.now();
+function pause(){run=!run;$('play').textContent=run?'Ⅱ':'▶'}
+$('play').onclick=pause;$('reset').onclick=()=>t=0;$('seek').oninput=e=>t=+e.target.value;onkeydown=e=>{if(e.code==='Space'){e.preventDefault();pause()}};
+function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
+function oval(x,y,w,h,f){c.fillStyle=f;c.beginPath();c.ellipse(x,y,w,h,0,0,7);c.fill()}
+function path(a,f,w=0){c.beginPath();a.forEach(([x,y])=>c.lineTo(x,y));if(w){c.strokeStyle=f;c.lineWidth=w;c.stroke()}else{c.fillStyle=f;c.fill()}}
+function light(x,y,r,f){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,f);g.addColorStop(1,'transparent');oval(x,y,r,r,g)}
+let q=(a,z)=>Math.min(1,Math.max(0,(t-a)/(z-a))),mix=(a,z,u)=>a+(z-a)*u,R=i=>Math.abs(sin(i*347.1)*634.5)%1;
+function tree(x,y){oval(x,y,31,10,'#111c2299');box(x-5,y-36,10,36,'#463d31');for(let i=0;i<3;i++)path([[x-32+i*5,y-10-i*18],[x,y-67-i*13],[x+32-i*5,y-10-i*18]],['#152d2a','#204039','#325449'][i])}
+function unit([x,y,e,i,bow,big,hit]){c.save();c.translate(x,y);let s=big?2.55:1;c.scale((m===2 ? !e && i>=5 && !b && t>11 : e)?-s:s,s);let f=e?'#fc7965':'#65e3cd',dark=e?'#883f39':'#1b7774',a=flying?0:sin(t*8+i*2);
+if(!flying)oval(0,1,19,7,'#08131aaa');if(!flying)oval(0,1,16,5,f);if(!flying)oval(0,1,14,4,'#182832');box(-8,-10+a*2,6,10,'#181d24');box(3,-10-a*2,6,10,'#181d24');c.translate(hit?4*a:0,-Math.abs(a)*2);path([[-9,-26],[-15,-4],[10,-6],[8,-26]],dark);box(-7,-25,15,15,f);box(-7,-14,15,4,'#554439');oval(0,-31,11,11,'#222833');oval(1,-32,9,9,'#eac799');box(-9,-33,20,5,'#232732');box(4,-32,3,2,'#fff5bb');path([[-11,-34],[-8,-41],[0,-45],[9,-40],[11,-34]],bow?dark:'#a1b4bd');box(-11,-36,23,3,f);
+if(!e&&i===5){path([[-15,-5],[0,-35],[12,-5]],"#ff813b");path([[-14,-35],[-4,-58],[12,-35]],"#ffaf4e");box(16,-47,3,46,"#e6ae6c");light(17,-48,24,"#ff551b");oval(17,-48,5,7,"#ffeb84")}else if(bow){path([[13,-36],[20,-21],[13,-7],[13,-36]],'#ffc775',2)}else{c.save();c.translate(10,-16);c.rotate(hit?1+a*.9:.3);box(-2,-29,4,26,'#e7eff0');box(-6,-6,12,3,'#ffcb73');if(big)box(-11,-29,22,12,'#94a0a6');c.restore();oval(-6,-16,10,11,'#e3c493');oval(-6,-16,8,9,dark);oval(-6,-16,3,3,f)}
+c.restore()}
+function arrow(x,y,X,Y,i){let u=(t*.66+i*.32)%1,A=mix(x,X,u),B=mix(y,Y,u)-sin(u*PI)*(m===1?112:47);path([[A-(X-x)*.045,B-(Y-y)*.045+cos(u*PI)*8],[A,B]],'#ffe5a2',2.6);if(u>.86)light(X,Y,27,'#ffbf58')}
+let flying=false;
+function aim(j){b=j;$('front').className=j?'':'on';$('back').className=j?'on':'';$('note').textContent=j?'Залп разбрасывает резерв. Передний ряд продолжает бой.':'Удар освобождает центр. Дальние ряды остаются на ногах.'}
+aim(0)
+function ring(x,y,r,col,w){c.beginPath();c.ellipse(x,y,r,r*.63,0,0,7);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+function draw(){
+let d=t-10,F=+$('force').value/100,X=b?659:505,Y=298,U=[],u=q(0,7),shake=$('fx').checked&&d>=0?9*Math.exp(-6*d):0;
+$('val').value=Math.round(F*100)+'%';c.save();c.translate(shake*sin(81*d),shake*cos(69*d));
+box(-20,-20,1040,620,'#19192d');path([[-20,375],[510,272],[1020,320]],'#443044',305);
+light(225,300,410,'#008c9380');light(820,255,410,'#b0236270');
+for(let i=0;i<1400;i++)box(R(i)*1000,R(i+63)*580,2+R(i+32)*8,2,i%2?'#ffffff12':'#00000033');
+for(let i=0;i<54;i++)tree(R(i)*1000,i<27?R(i+3)*97:544+R(i+2)*99);
+box(-20,-20,1040,620,'#180f3055');
+for(let i=0;i<7;i++)U.push([mix(i<4?193:80,i<4?458: i===5?278:325,u),i<4?183+i*76:185+(i-4)*119,0,i,i>=4,false,i<4&&t>7&&(!F||b||d<0||i===0||i===3)]);
+let enemies=[];
+for(let i=0;i<18;i++){
+let j=i%6,k=Math.floor(i/6),x=mix(745+k*82,505+k*77,u),y=136+j*65+k%2*8,dx=x-X,dy=y-Y,r=Math.hypot(dx,dy),p=Math.max(0,1-r/151),a=Math.atan2(dy,dx),h=d-r/670;
+let A=[x,y,1,i,false,false,k===0&&t>7];enemies.push(A);
+if(h<0||!p||!F){U.push(A);continue}
+let power=Math.sqrt(F*p),T=1.45*power,z=Math.max(0,490*h*(T-h),490*(h-T)*(1.31*T-h)),l=power*(1-Math.exp(-1.75*h)),xx=x+(76+cos(a)*174)*l,yy=y+sin(a)*170*l;
+xx=Math.max(45,Math.min(955,xx));yy=Math.max(74,Math.min(529,yy));
+if(h>T){oval(xx,yy,22,8,'#801039');for(let n=1;n<22;n++)oval(xx+R(n+i)*65*cos(n),yy+R(n+6)*37*sin(n),R(n)*4,2,'#c81950')}
+oval(xx,yy,20,6,'#08071488');let B=[xx,yy,1,i];B.pose=[z,(dy>0?1:-1)*Math.min(1,h/(T*1.25))*PI*(i%2?1.5:2.5)];U.push(B)
+}
+if(d>=0){oval(X,Y,119,69,'#170f1dec');light(X,Y,183,'#fa441777');for(let n=0;n<45;n++)oval(X+cos(n)*R(n)*125,Y+sin(n)*R(n)*75,8,4,'#140d21')}
+if(t>4&&d<0){ring(X,Y,144,'#ff914686',2);ring(X,Y,144*q(4,10),'#ffb450',2)}
+U.sort((a,b)=>a[1]-b[1]).forEach(A=>{if(!A.pose)return unit(A);c.save();c.translate(A[0],A[1]-A.pose[0]-14);c.rotate(A.pose[1]);flying=true;unit([0,15,1,A[3]]);flying=false;c.restore()});
+if(t>4)for(let i of [0,5])arrow(325,i?423:185,505,enemies[i][1]-22,i);
+if(t>7)for(let i of [0,1,2,3]){if(F&&d>0&&!b&&(i===1||i===2))continue;let f=(t+i*.43)%1.5;if(f<.28){light(482,161+i*76,25,'#ff5764');for(let n=0;n<9;n++)path([[482,161+i*76],[482+cos(n)*f*138,161+i*76+sin(n)*f*138]],n%2?'#ff2860':'#ffda88',2)}}
+c.globalCompositeOperation='lighter';
+if(t>4&&d<0){let g=q(4,8),v=q(8,10);
+for(let i=0;i<24;i++){let s=Math.max(0,v-i*.009),x=mix(295,X,s),y=mix(256,Y,s)-sin(PI*s)*102;
+if(!v&&i)break;light(x,y,(72-i*2)*g,'#ff540849');oval(x,y,17*g*(1-i/24),17*g*(1-i/24),i?'#ff510a44':'#ffe785')}
+for(let i=0;i<32;i++){let r=85*((t*.7+R(i))%1);oval(295+r*cos(i+t),256+r*sin(i+t)*.75,2,2,'#ff9944')}}
+if(d>=0){
+if(d<1){c.globalAlpha=1-d;ring(X,Y,220*Math.sqrt(d),'#ffbd66',7);light(X,Y,232,'#ff6917');if($('fx').checked&&d<.12)box(-20,-20,1040,620,'#ffbb6644');c.globalAlpha=1}
+for(let i=1;i<168;i++){let life=.5+R(i)*2.2;if(d>life)continue;let r=(30+R(i+14)*225)*(1-Math.exp(-3*d)),x=X+cos(i)*r,y=Y+sin(i)*r*.59-139*d*(life-d);c.globalAlpha=1-d/life;oval(x,y,2+i%4,3+i%6,i%3?'#ff641a':'#ffdc74')}
+c.globalAlpha=1;for(let i=1;i<36;i++){let a=(R(i)+t*.73)%1,x=X+cos(i)*R(i)*115,y=Y+sin(i)*R(i)*65-a*54;c.globalAlpha=(1-a)*(1-q(12,18));light(x,y,33,'#ff4105');oval(x,y,4,10,'#ff8422')}}
+c.restore();$('phase').textContent=t<4?'Отряд выходит на тракт':t<8?'Маг собирает пламя':d<0?'Огненный шар в полёте':!F?"Отбрасывание отключено":d<2?'Ударная волна':b?'Резерв разбит, щиты держат натиск':'В центре образовалась брешь';$('seek').value=t;$('time').textContent=t.toFixed(1)+' / 18 с'}
+function frame(now){if(run)t=(t+Math.min(.1,(now-last)/1000)*+$('speed').value)%18;last=now;draw();requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script></html>
