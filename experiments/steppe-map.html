@@ -1,0 +1,131 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Златая степь · Дороги Кайроса</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f6ebcb;background:#122824;font:16px/1.4 system-ui,sans-serif}main{max-width:1110px;margin:auto;padding:16px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:6px}header{margin-bottom:12px}h1,h2{font:normal 30px Georgia;margin:0}h2{font-size:23px}small{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#e2bf7e}button{font:inherit;color:inherit;background:#24423a;border:1px solid #557161;border-radius:5px;padding:10px 13px;cursor:pointer}button:hover,button.sel{background:#ead099;color:#19322d}button:disabled{opacity:.55}section{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:16px}svg{width:100%;display:block;background:#e7cb8b;border:3px double #a27a43;touch-action:manipulation}aside{padding:16px;background:#18352f;border:1px solid #426054;border-radius:6px}#options{display:grid;gap:7px}#options button{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:15px}b{color:#ffdc94;font-weight:500}button:hover b{color:inherit}p{margin:10px 0;color:#d1dbc9;font-size:14px}hr{border:0;border-top:1px solid #426054;margin:18px 0}.label{font:bold 21px Georgia;fill:#392f20;stroke:#f6e2ac;stroke-width:5;paint-order:stroke;stroke-linejoin:round;text-anchor:middle}.active{cursor:pointer}.active .label{fill:#005547}.active:hover .label{fill:#a43a20}.target{fill:none;stroke:#007561;stroke-width:4;stroke-dasharray:5 4}.ctrl{display:flex;gap:4px}.ctrl button{padding:9px;min-width:39px;font-size:14px}#log{font:16px/1.55 Georgia;color:#dbd6bb}#stats{font-size:14px;margin:9px 0;color:#f6da9a}.hidden{display:none}#map{position:relative}.end{position:absolute;inset:0;background:#112921ea;display:grid;place-content:center;text-align:center;padding:22px}.end h2{font-size:32px;margin:12px} .end button{margin:8px auto}
+@media(max-width:820px){main{max-width:610px;padding:7px}section{display:block}header{margin:2px 0 7px}h1{font-size:22px}header small{font-size:9px;letter-spacing:1px}aside{padding:10px}h2{font-size:20px}p,#stats{margin:5px 0}hr{margin:10px 0}#options{grid-template-columns:repeat(2,1fr)}#options button{font-size:13px;padding:8px;min-height:46px}#options button:only-child{grid-column:1/-1}.label{font-size:23px}.ctrl button{padding:8px;min-width:34px}}
+</style>
+<main><header><div><small>Кайрос · Дороги севера</small><h1>Златая степь</h1></div><div class="ctrl"><button id="pause" aria-label="Пауза">Ⅱ</button><button class="sel" id="s1">1×</button><button id="s3">3×</button><button id="reset" aria-label="Сначала">↺</button></div></header>
+<section><div><div id="map"><svg viewBox="0 0 760 765" aria-label="Карта Златой степи">
+<defs>
+<radialGradient id="land"><stop stop-color="#f6dc96"/><stop offset="1" stop-color="#d7b777"/></radialGradient>
+<g id="pine"><path d="M0 0v-10" stroke="#554525" stroke-width="3"/><path d="M0 -34L-9 -16 -5 -17 -13 -5Q0 0 13 -5L6 -17 9 -16Z" fill="#74804f" stroke="#515a39" stroke-width="1.5"/><path d="M0 -32L-8 -16 -4 -17 -11 -6 0 -4Z" fill="#a4a05e"/></g>
+<g id="mount"><path d="M-36 0L-17 -18 0 -51 11 -30 19 -24 36 0" fill="#b39b70" stroke="#766043" stroke-width="2"/><path d="M-35 0L-17 -18 0 -50 -5 -20 -15 -14 -12 -10Z" fill="#e8d4a2"/><path d="M-11 -29L0 -50 12 -29 2 -34 -3 -28 -4 -34Z" fill="#fff0ca"/></g>
+<g id="house" stroke="#553c2d" stroke-width="2"><path fill="#fff0bc" d="M-13 0V-20L0 -32 13 -20V0Z"/><path d="M13 0H31V-20H13Z" fill="#b89163"/><path d="M-17 -18L0 -35H19L35 -18H13L0 -30 -13 -18Z" fill="#ab5336"/><path d="M-3 0v-12h7V0M21 -12v6" fill="#69412d"/></g>
+<g id="tower" stroke="#4c4132" stroke-width="2"><path d="M-13 0L-10 -38H10L13 0Z" fill="#efd59c"/><path d="M-17 -36L0 -64 17 -36Z" fill="#96543c"/><path d="M0 -62V-79l20 4 -20 6M0 -29v9M-4 0v-12h8V0" fill="#126353"/></g>
+<g id="cart" stroke="#4a3523" stroke-width="2.6"><path fill="#fcf0d3" d="M-19 0v-11q0 -15 12 -15h17q12 0 12 15v11Z"/><path fill="#aa6940" d="M-21 -6H23V4H-21Z"/><circle cx="-13" cy="6" r="6" fill="#e8bf77"/><circle cx="14" cy="6" r="6" fill="#e8bf77"/></g>
+<g id="danger"><path d="M0 -27L22 -19 18 7 0 21 -18 7 -22 -19Z" stroke="#ffe5b9" stroke-width="3" fill="#8e3829"/><path d="M-10 -13L10 6M10 -13L-10 6" stroke="#fff0cc" stroke-width="4"/></g>
+</defs>
+<rect width="760" height="765" fill="url(#land)"/><g id="terrain"></g>
+<path id="river" d="M-5 470Q67 493 104 408T210 356Q301 395 384 315T535 254Q660 278 627 125T686 -20" fill="none" stroke="#668982" stroke-width="30"/>
+<use href="#river" style="opacity:.4"/><path d="M-5 470Q67 493 104 408T210 356Q301 395 384 315T535 254Q660 278 627 125T686 -20" fill="none" stroke="#9eb9a1" stroke-width="23"/>
+<g id="roads"></g><g id="track"></g><g id="sites"></g>
+<g pointer-events="none"><g id="wagon"><use href="#cart"/></g><g id="foe"><use href="#danger"/></g><g id="hero"><ellipse rx="23" ry="10" fill="#342a2080"/><path d="M0 0V-50" stroke="#473321" stroke-width="6"/><path d="M0 -54Q17 -62 43 -51L32 -38 43 -23Q20 -32 0 -24Z" fill="#00544e" stroke="#fff2bc" stroke-width="3"/><path d="M17 -50l4 8 8 3 -8 3 -4 7 -3 -7 -8 -3 8 -3Z" fill="#ffdc87"/><circle r="11" fill="#00544e" stroke="#fff2bc" stroke-width="4"/></g></g>
+</svg><div id="ending" class="hidden"></div></div></div>
+<aside><small id="clock"></small><h2 id="place"></h2><div id="stats"></div><p id="hint"></p><div id="options"></div><hr><small>На дороге</small><p id="news"></p><hr><small>Знаки карты</small><p>⚑ Зелёный стяг — ваш отряд<br>◌ Бирюзовый круг — доступный путь<br>✕ Красный щит — налётчики<br>Телега — обоз кузнецов</p><hr><small>Из путевой книги</small><div id="log"></div></aside></section></main>
+<script>
+const $=id=>document.getElementById(id)
+let seed=453
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+let art=''
+for(let i=0;i<2700;i++){
+ let x=rand()*760,y=rand()*765
+ art+='<path d="M'+x+' '+y+'l-3 -5m3 5l2 -7m-1 7l5 -4" fill="none" stroke="#8a732d" opacity=".24"/>'
+}
+function use(k,x,y,s=1){return '<use href="#'+k+'" transform="translate('+x+' '+y+') scale('+s+')"/>'}
+for(const [x,y,r,n,k] of [[321,45,64,14,'mount'],[34,242,67,17,'mount'],[735,402,75,23,'mount'],[70,670,90,70,'pine'],[303,166,54,28,'pine'],[488,402,62,43,'pine'],[674,675,95,70,'pine'],[36,347,48,27,'pine'],[732,163,49,18,'pine']]){
+ let points=Array.from({length:n},()=>[x+(rand()-.5)*2*r,y+(rand()-.5)*r*1.6]).sort((a,b)=>a[1]-b[1])
+ for(let [a,b] of points)art+=use(k,a,b,.65+rand()*.6)
+}
+$('terrain').innerHTML=art
+const N={
+start:[362,708,'Южный тракт','camp'],inn:[349,534,'Каменный колодец','inn'],mill:[168,458,'Мельница','mill'],bridge:[172,356,'Красный брод','bridge'],hill:[366,380,'Курганы','hill'],village:[206,210,'Ивовое','inn'],tower:[465,195,'Дозорная','tower'],lake:[571,527,'Тихая роща','camp'],ruin:[615,358,'Старая арка','arch'],west:[131,68,'Краткое','exit'],north:[501,68,'Сев. городище','exit'],east:[676,241,'?','exit']}
+const E=[['start','inn',4,'C310 652 405 591'],['inn','mill',4,'C264 542 269 456'],['inn','hill',4,'C316 473 400 455'],['inn','lake',5,'C413 481 510 590'],['mill','hill',4,'Q286 477'],['mill','bridge',3,'Q138 404'],['hill','bridge',4,'C303 419 253 310'],['bridge','village',4,'C126 281 230 308'],['hill','tower',5,'C360 290 476 300'],['lake','ruin',4,'C640 474 546 439'],['ruin','tower',5,'C544 346 589 236'],['ruin','east',4,'Q692 330'],['village','west',4,'C149 148 205 96'],['village','tower',6,'C291 156 338 270'],['tower','north',4,'Q436 127']]
+const xy=k=>N[k].slice(0,2).join(' ')
+for(let [a,b,t,c] of E){
+ let d='M'+xy(a)+c+' '+xy(b)
+ $('roads').insertAdjacentHTML('beforeend','<path d="'+d+'" fill="none" stroke="#8c6039" stroke-width="10"/><path id="'+a+b+'" d="'+d+'" fill="none" stroke="#f6dfaa" stroke-width="6"/>')
+}
+function icon(k){
+ return ({camp:'<path d="M-30 0L-6 -38 29 0Z" fill="#cf9151" stroke="#765131" stroke-width="2"/><path d="M-6 -38L-13 0H6Z" fill="#61432e"/>',inn:use('house',-21,0,.8)+use('tower',0,-2,.8)+use('house',12,3,.72),tower:use('tower',0,0),bridge:'<g transform="rotate(-14)" stroke="#623f28" stroke-width="3"><rect x="-19" y="-29" width="38" height="58" fill="#b88350"/><path d="M-19 -18H19M-19 -6H19M-19 6H19M-19 18H19"/></g>',arch:'<path d="M-24 0V-25a24 24 0 0 1 48 0V0H11V-25a11 11 0 0 0 -22 0V0Z" fill="#d0b685" stroke="#735e40" stroke-width="3"/>',mill:use('house',0,0)+'<path d="M-22 -58L22 -14M22 -58L-22 -14" stroke="#654226" stroke-width="6"/>',hill:'<path d="M-40 0Q-16 -41 6 -14Q24 -35 43 0Z" fill="#a9a75f" stroke="#78633b" stroke-width="2"/>',exit:'<path d="M-22 0L0 -29 22 0Z" fill="#754223" stroke="#fff0bf" stroke-width="3"/>'})[k]
+}
+let loc,prev,move,hours,paused,speed,won,food,health,seen,rested,info,ended,tick
+function put(id,x,y){$(id).setAttribute('transform','translate('+x+' '+y+')')}
+function along(id,path,f,dx=0,dy=0){let p=$(path),pt=p.getPointAtLength(p.getTotalLength()*Math.min(1,Math.max(0,f)));put(id,pt.x+dx,pt.y+dy)}
+function routes(){return E.filter(e=>e[0]===loc)}
+function edge(e){return e[0]+e[1]}
+function pos(){
+ if(move)along('hero',edge(move.e),move.back?1-move.f:move.f)
+ else put('hero',...N[loc])
+ if(won!==null){
+ let f=(hours-won)/5
+ along('wagon','bridgevillage',f,42,-9)
+ $('foe').style.display='none'
+ }else{
+ $('foe').style.display=''
+ along('foe','hillbridge',hours/12,-28,-38)
+ along('wagon','millbridge',hours/8,105,0)
+ }
+ $('clock').textContent='День '+(1+Math.floor((hours+7)/24))+' · '+String(Math.floor(hours+7)%24).padStart(2,'0')+':'+String(Math.floor(hours*60)%60).padStart(2,'0')+(paused?' · пауза':'')
+ $('stats').textContent='3 героя  ·  '+health+' в строю  ·  '+Math.max(0,food-Math.floor(hours/8))+' пайков'
+ $('news').textContent=won!==null?(hours-won>=5?'В Ивовом снова разгружают телеги.':'Путь открыт. Кузнецы идут к Ивовому.'):hours>=12?'Налётчики перекрыли мост. Обоз ждёт.':hours>=8?'Обоз дошёл до моста. Всадники приближаются.':'Обоз и налётчики движутся к одному мосту.'
+}
+function button(t,tag,fn){let b=document.createElement('button');b.innerHTML='<span>'+t+'</span><b>'+tag+'</b>';b.onclick=fn;$('options').append(b)}
+function name(k){return k==='east'&&seen?'Дальний стан':N[k][2]}
+function draw(){
+ let opts=move||ended?[]:routes()
+ let locked=loc==='bridge'&&won===null&&hours>=12
+ if(locked)opts=[]
+ $('sites').innerHTML='';$('track').innerHTML=''
+ for(let e of opts.concat(move?[move.e]:[])){
+ let g=$(edge(e)).cloneNode();g.removeAttribute('id');g.setAttribute('stroke','#087660');g.setAttribute('stroke-dasharray','9 7');g.style.cursor='pointer';g.onclick=()=>go(e);$('track').append(g)
+ }
+ for(let [k,[x,y,label,type]] of Object.entries(N)){
+ let e=opts.find(v=>v[1]===k),txt=name(k)
+ $('sites').insertAdjacentHTML('beforeend','<g id="n'+k+'" transform="translate('+x+' '+y+')" class="'+(e?'active':'')+'">'+(e?'<circle cy="-10" r="37" class="target"/>':'')+icon(type)+'<text class="label" y="'+(type==='bridge'?53:29)+'">'+txt+'</text><circle cy="-8" r="42" fill="transparent"/></g>')
+ if(e)$('n'+k).onclick=()=>go(e)
+ }
+ $('options').replaceChildren()
+ $('place').textContent=move?'→ '+name(move.to):name(loc)
+ $('hint').textContent=move?(paused?'Продолжите путь кнопкой ▶.':'Отряд идёт по дороге. На развилке остановится сам.'):locked?'Мост занят. Можно отступить или расчистить путь.':info||'Выберите отмеченное место на карте или в списке.'
+ if(move)button(paused?'Продолжить':'Приостановить',paused?'▶':'Ⅱ',pause)
+ else if(!ended){
+ if(loc==='bridge'&&won===null)button(locked?'Отбить мост':'Защитить обоз','⚔',fight)
+ if(loc==='inn'&&!seen)button('Узнать про колею','1 ч',()=>{seen=true;hours++;info='За аркой дорога ведёт в Дальний стан.';draw()})
+ if(loc==='lake'&&!rested)button('Привал в роще','3 ч',()=>{rested=true;hours+=3;health=3;info='Пахнет мятой. В камышах перекликаются утки.';draw()})
+ for(let e of opts)button(name(e[1])==='?'?'Неизвестная тропа':name(e[1]),e[2]+' ч '+(N[e[1]][3]==='exit'?'↗':'→'),()=>go(e))
+ if(prev)button('Назад · '+name(prev[0]),'↶',()=>go(prev,true))
+ }
+ $('pause').textContent=paused?'▶':'Ⅱ';$('pause').disabled=!move
+ $('s1').className=speed===1?'sel':'';$('s3').className=speed===3?'sel':''
+ pos()
+}
+function go(e,back=false){
+ if(move||ended)return
+ move={e,back,to:e[back?0:1],f:0,base:hours};paused=false;tick=performance.now();draw();requestAnimationFrame(frame)
+}
+function frame(t){
+ if(!move||paused)return
+ let m=move;m.f=Math.min(1,m.f+Math.max(0,Math.min(t-tick,120))*speed/(m.e[2]*1700));tick=t
+ hours=m.base+m.f*m.e[2];pos()
+ if(m.f<1){requestAnimationFrame(frame);return}
+ loc=m.to;prev=m.back?null:m.e;move=null;info=''
+ if(loc==='bridge'&&won===null)info='Можно прикрыть обоз или пройти вперёд.'
+ if(loc==='village'&&won!==null)info='За рекой стучат молотки. Обоз снова в пути.'
+ if(loc==='ruin')info='Под каменной аркой ветер на миг стихает.'
+ if(loc==='inn')info='На развилке время остановлено. Коснитесь места в круге.'
+ if(N[loc][3]==='exit'){ended=true;prev=null;end()}
+ draw()
+}
+function fight(){
+ let late=hours>=12;hours+=2;won=hours;if(late)health--
+ info=late?'Мост свободен. Тора ранен, но может идти.':'Вы заняли мост раньше всадников. Те повернули назад.'
+ $('log').textContent=info;prev=null;draw()
+}
+function end(){
+ let d=$('ending');d.className='end'
+ d.innerHTML='<small>Летопись · Златая степь</small><h2>За рекой</h2><p>'+(won!==null?'Первой через мост проехала телега кузнецов. Вслед за ней потянулись пастухи.':rested?'Мы провели полдня в роще и унесли с собой запах дикой мяты.':'На север летели гуси. Мы держались с ними вровень до самой границы.')+'</p><button>Перевернуть страницу</button>'
+ d.querySelector('button').onclick=()=>{d.innerHTML='<h2>'+ (loc==='east'?'Дальний стан':loc==='north'?'Северное городище':'Краткое')+'</h2><button>Пройти другим путём</button>';d.querySelector('button').onclick=reset}
+}
+function pause(){if(!move)return;paused=!paused;draw();if(!paused){tick=performance.now();requestAnimationFrame(frame)}}
+function reset(){loc='start';prev=move=won=null;hours=0;paused=ended=seen=rested=false;speed=1;food=6;health=3;info='Коснитесь Каменного колодца, чтобы начать путь.';$('log').textContent='С утра над трактом тянутся гуси. Скоро первые дожди.';$('ending').className='hidden';draw()}
+$('pause').onclick=pause;$('reset').onclick=reset;for(let s of [1,3])$('s'+s).onclick=()=>{speed=s;draw()};reset()
+</script></html>
