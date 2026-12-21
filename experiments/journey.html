@@ -1,0 +1,148 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Златая степь · Дорога на север</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#132e30;color:#ffedc8;font:15px system-ui}main{height:100vh;height:100dvh;max-width:1120px;margin:auto;display:flex;flex-direction:column}header,footer{padding:12px 16px}header,nav,#choices,.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}header,.row{justify-content:space-between}strong{font:24px Georgia}small{color:#e9c27d;letter-spacing:2px;font-size:10px}button{border:1px solid #87a296;background:#254544;border-radius:6px;color:inherit;padding:10px;font:inherit;min-height:43px;cursor:pointer}button:hover,button.on,#choices button:first-child{background:#ffdfa0;color:#233934}#choices button{flex:auto}section{position:relative;flex:1;overflow:hidden;border-block:1px solid #d6b779;background:#284448;min-height:160px}svg,canvas{position:absolute;width:100%;height:100%}canvas{pointer-events:none}#note{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#142e30e8;padding:7px 14px;border-radius:20px;width:max-content;max-width:96%;text-align:center}progress{width:100%;height:6px;accent-color:#f5c679;margin:10px 0}#time{color:#efd394}footer{min-height:141px}#choices{justify-content:center}#wind{animation:wave 2s ease-in-out infinite;transform-origin:left}@keyframes wave{50%{transform:scaleX(.77)}}@media(max-width:620px){header,footer{padding:9px}body{font-size:13px}strong{font-size:20px}nav{width:100%}nav button{flex:auto;padding:6px}header br{display:none}small{margin-right:12px}footer{min-height:153px}}
+</style>
+<main><header><div><small>КАЙРОС · II</small><br><strong>Златая степь</strong></div><nav><button id=weather>Ясно ▾</button><button id=zoom>Обзор</button><button id=rate>1×</button><button id=stop>Пауза</button><button onclick="location.reload()" aria-label="Сначала">↻</button></nav></header>
+<section id=box><svg id=map xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+<defs>
+<radialGradient id="land"><stop stop-color="#f6dc96"/><stop offset="1" stop-color="#d7b777"/></radialGradient>
+<g id="pine"><path d="M0 0v-10" stroke="#554525" stroke-width="3"/><path d="M0 -34L-9 -16 -5 -17 -13 -5Q0 0 13 -5L6 -17 9 -16Z" fill="#74804f" stroke="#515a39" stroke-width="1.5"/><path d="M0 -32L-8 -16 -4 -17 -11 -6 0 -4Z" fill="#a4a05e"/></g>
+<g id="mount"><path d="M-36 0L-17 -18 0 -51 11 -30 19 -24 36 0" fill="#b39b70" stroke="#766043" stroke-width="2"/><path d="M-35 0L-17 -18 0 -50 -5 -20 -15 -14 -12 -10Z" fill="#e8d4a2"/><path d="M-11 -29L0 -50 12 -29 2 -34 -3 -28 -4 -34Z" fill="#fff0ca"/></g>
+<g id="house" stroke="#553c2d" stroke-width="2"><path fill="#fff0bc" d="M-13 0V-20L0 -32 13 -20V0Z"/><path d="M13 0H31V-20H13Z" fill="#b89163"/><path d="M-17 -18L0 -35H19L35 -18H13L0 -30 -13 -18Z" fill="#ab5336"/><path d="M-3 0v-12h7V0M21 -12v6" fill="#69412d"/></g>
+<g id="tower" stroke="#4c4132" stroke-width="2"><path d="M-13 0L-10 -38H10L13 0Z" fill="#efd59c"/><path d="M-17 -36L0 -64 17 -36Z" fill="#96543c"/><path d="M0 -62V-79l20 4 -20 6M0 -29v9M-4 0v-12h8V0" fill="#126353"/></g>
+<g id="cart" stroke="#4a3523" stroke-width="2.6"><path fill="#fcf0d3" d="M-19 0v-11q0 -15 12 -15h17q12 0 12 15v11Z"/><path fill="#aa6940" d="M-21 -6H23V4H-21Z"/><circle cx="-13" cy="6" r="6" fill="#e8bf77"/><circle cx="14" cy="6" r="6" fill="#e8bf77"/></g>
+<g id="danger"><path d="M0 -27L22 -19 18 7 0 21 -18 7 -22 -19Z" stroke="#ffe5b9" stroke-width="3" fill="#8e3829"/><path d="M-10 -13L10 6M10 -13L-10 6" stroke="#fff0cc" stroke-width="4"/></g>
+</defs>
+<rect width="760" height="765" fill="url(#land)"/><g id="terrain"></g>
+<path id="river" d="M-5 470Q67 493 104 408T210 356Q301 395 384 315T535 254Q660 278 627 125T686 -20" fill="none" stroke="#668982" stroke-width="30"/>
+<use href="#river" style="opacity:.4"/><path d="M-5 470Q67 493 104 408T210 356Q301 395 384 315T535 254Q660 278 627 125T686 -20" fill="none" stroke="#9eb9a1" stroke-width="23"/>
+<g id="roads"></g><g id="track"></g><g id="sites"></g>
+<g pointer-events="none"><g id="wagon"><use href="#cart"/></g><g id="foe"><use href="#danger"/></g><g id="hero"><ellipse rx="23" ry="10" fill="#342a2080"/><path d="M0 0V-50" stroke="#473321" stroke-width="6"/><path d="M0 -54Q17 -62 43 -51L32 -38 43 -23Q20 -32 0 -24Z" fill="#00544e" stroke="#fff2bc" stroke-width="3"/><path d="M17 -50l4 8 8 3 -8 3 -4 7 -3 -7 -8 -3 8 -3Z" fill="#ffdc87"/><circle r="11" fill="#00544e" stroke="#fff2bc" stroke-width="4"/></g></g>
+</svg><canvas id=fog></canvas><div id=note></div></section><footer><div class=row><strong id=place></strong><span id=time></span></div><progress id=bar max=1></progress><div id=choices></div></footer></main>
+<script>
+const $=id=>document.getElementById(id)
+let seed=453
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+let art=''
+for(let i=0;i<4600;i++){
+ let x=rand()*760,y=rand()*765
+ art+='<path d="M'+x+' '+y+'l-3 -5m3 5l2 -7m-1 7l5 -4" fill="none" stroke="#8a732d" opacity=".15"/>'
+}
+function use(k,x,y,s=1){return '<use href="#'+k+'" transform="translate('+x+' '+y+') scale('+s+')"/>'}
+for(const [x,y,r,n,k] of [[287,664,34,23,"pine"],[449,705,37,31,"pine"],[408,577,21,9,"pine"],[273,481,26,12,"pine"],[321,45,64,14,'mount'],[34,242,67,17,'mount'],[735,402,75,23,'mount'],[70,670,90,70,'pine'],[303,166,54,28,'pine'],[488,402,62,43,'pine'],[674,675,95,70,'pine'],[36,347,48,27,'pine'],[732,163,49,18,'pine']]){
+ let points=Array.from({length:n},()=>[x+(rand()-.5)*2*r,y+(rand()-.5)*r*1.6]).sort((a,b)=>a[1]-b[1])
+ for(let [a,b] of points)art+=use(k,a,b,.35+rand()*.36)
+}
+$('terrain').innerHTML=art
+const N={
+start:[362,708,'Южный тракт','camp'],inn:[349,534,'Каменный колодец','inn'],mill:[168,458,'Мельница','mill'],bridge:[172,356,'Красный брод','bridge'],hill:[366,380,'Курганы','hill'],village:[206,210,'Ивовое','inn'],tower:[465,195,'Дозорная','tower'],lake:[571,527,'Тихая роща','camp'],ruin:[615,358,'Старая арка','arch'],west:[131,68,'Краткое','exit'],north:[501,68,'Сев. городище','exit'],east:[676,241,'?','exit']}
+const E=[['start','inn',4,'C310 652 405 591'],['inn','mill',4,'C264 542 269 456'],['inn','hill',4,'C316 473 400 455'],['inn','lake',5,'C413 481 510 590'],['mill','hill',4,'Q286 477'],['mill','bridge',3,'Q138 404'],['hill','bridge',4,'C303 419 253 310'],['bridge','village',4,'C126 281 230 308'],['hill','tower',5,'C360 290 476 300'],['lake','ruin',4,'C640 474 546 439'],['ruin','tower',5,'C544 346 589 236'],['ruin','east',4,'Q692 330'],['village','west',4,'C149 148 205 96'],['village','tower',6,'C291 156 338 270'],['tower','north',4,'Q436 127']]
+const xy=k=>N[k].slice(0,2).join(' ')
+for(let [a,b,t,c] of E){
+ let d='M'+xy(a)+c+' '+xy(b)
+ $('roads').insertAdjacentHTML('beforeend','<path d="'+d+'" fill="none" stroke="#8c6039" stroke-width="4"/><path id="'+a+b+'" d="'+d+'" fill="none" stroke="#f6dfaa" stroke-width="2.5"/>')
+}
+function icon(k){
+ return ({camp:'<path d="M-30 0L-6 -38 29 0Z" fill="#cf9151" stroke="#765131" stroke-width="2"/><path d="M-6 -38L-13 0H6Z" fill="#61432e"/>',inn:use('house',-21,0,.8)+use('tower',0,-2,.8)+use('house',12,3,.72),tower:use('tower',0,0),bridge:'<g transform="rotate(-14)" stroke="#623f28" stroke-width="3"><rect x="-19" y="-29" width="38" height="58" fill="#b88350"/><path d="M-19 -18H19M-19 -6H19M-19 6H19M-19 18H19"/></g>',arch:'<path d="M-24 0V-25a24 24 0 0 1 48 0V0H11V-25a11 11 0 0 0 -22 0V0Z" fill="#d0b685" stroke="#735e40" stroke-width="3"/>',mill:use('house',0,0)+'<path d="M-22 -58L22 -14M22 -58L-22 -14" stroke="#654226" stroke-width="2.5"/>',hill:'<path d="M-40 0Q-16 -41 6 -14Q24 -35 43 0Z" fill="#a9a75f" stroke="#78633b" stroke-width="2"/>',exit:'<path d="M-22 0L0 -29 22 0Z" fill="#754223" stroke="#fff0bf" stroke-width="3"/>'})[k]
+}
+$('wagon').remove();$('foe').remove()
+for(let [k,[x,y,n,i]] of Object.entries(N))$('sites').insertAdjacentHTML('beforeend','<g transform="translate('+x+' '+y+') scale(.48)">'+icon(i)+'</g>')
+const side={startinn:[425,624,'Одинокая арка','arch','Под сводом стих ветер. В трещинах камня цветут маки.'],innmill:[239,557,'Старый дозор','tower','С высоты видна переправа.'],innhill:[421,453,'Охотничий стан','camp','В золе ещё тлеют угли.'],innlake:[466,584,'Дом пасечника','house','На крыльце пахнет мёдом и дымом.'],hilltower:[350,259,'Каменный круг','hill','На склоне пасутся дикие лошади.'],lakeruin:[679,439,'Часовня','tower','На ветру звенит маленький колокол.']}
+for(let [k,[x,y,n,i]] of Object.entries(side))$('sites').insertAdjacentHTML('beforeend','<g transform="translate('+x+' '+y+') scale(.48)">'+(i==='house'?use(i,0,0):icon(i))+'</g>')
+let here='start',x=362,y=708,trip=null,prev=null,f=0,branch=0,origin,paused=false,overview=false,storm=false,speed=1,elapsed=0,offer=false,visited=new Set(),last=performance.now(),stamp=[-100,-100],clock=0
+const memory=document.createElement('canvas');memory.width=1520;memory.height=1530
+const m=memory.getContext('2d'),c=$('fog').getContext('2d')
+m.scale(2,2);m.fillStyle='#254146';m.fillRect(0,0,760,765)
+m.strokeStyle='#92b7a730';m.lineWidth=.45
+for(let i=0;i<55;i++){
+ let u=rand()*760,v=rand()*765
+ for(let j=0;j<5;j++){m.beginPath()
+ for(let t=0;t<6.31;t+=.05){let d=(18+j*4)*(1+.16*Math.cos(3*t+i)+.11*Math.sin(t*5));m.lineTo(u+d*Math.cos(t),v+.62*d*Math.sin(t))}
+ m.stroke()}
+}
+function clearFog(ctx,a,b,r){
+ ctx.save();ctx.globalCompositeOperation='destination-out'
+ let g=ctx.createRadialGradient(a,b,r*.6,a,b,r);g.addColorStop(0,'black');g.addColorStop(1,'transparent')
+ ctx.fillStyle=g;ctx.fillRect(a-r,b-r,r*2,r*2);ctx.restore()
+}
+function key(){return trip?trip[0]+trip[1]:''}
+function btn(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;$('choices').append(b)}
+function depart(e,reverse=false){
+ trip=e;trip.back=reverse;f=branch=0;paused=offer=false;overview=false;menu()
+}
+function menu(){
+ $('choices').replaceChildren()
+ $('stop').disabled=!trip||branch===2;$('stop').textContent=paused?'Дальше':'Пауза'
+ $('zoom').textContent=overview?'К отряду':'Обзор'
+ $('weather').textContent=storm?'Метель ▾':'Ясно ▾'
+ $('rate').textContent=speed+'×'
+ let v=side[key()],end=N[here][3]==='exit'
+ $('place').textContent=branch?v[2]:trip?'К цели · '+N[trip[trip.back?0:1]][2]:N[here][2]
+ $('note').textContent=end?'Глава окончена · '+visited.size+' открытий':branch===2?v[4]:branch?'В стороне от тракта':paused?'Движение приостановлено':storm?'Встречный ветер · ход 55% · видимость снижена':trip?'Походный шаг · '+(offer?'виден ориентир':'ветер с юга'):'Выберите дорогу на карте или внизу'
+ if(end){btn('Пройти другим путём',()=>location.reload());return}
+ if(!trip){
+ for(let e of E.filter(e=>e[0]===here))btn(($('choices').children.length+1)+' · '+N[e[1]][2]+'  ·  '+Math.round(e[2]*9/(storm?.55:1))+' с',()=>depart(e))
+ if(prev)btn('↶ '+N[prev[0]][2],()=>depart(prev,true))
+ }else if(branch===2)btn('Вернуться на тракт',()=>{branch=3;menu()})
+ else if(offer&&!branch)btn('Свернуть · '+v[2],()=>{origin=[x,y];branch=1;paused=false;menu()})
+ else $('choices').textContent=branch?'Идём по тропе':trip.back?'Возвращаемся на развилку':'Отряд идёт сам. Смотрите по сторонам.'
+}
+$('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;menu()}
+$('stop').onclick=()=>{paused=!paused;menu()}
+$('weather').onclick=()=>{storm=!storm;menu()}
+$('zoom').onclick=()=>{overview=!overview;menu()}
+let q=0
+function step(dt){
+ if(!trip||paused||branch===2)return
+ elapsed+=dt;let ds=dt*(storm?.55:1),v=side[key()]
+ if(branch){
+ q=Math.max(0,Math.min(1,q+(branch===1?1:-1)*ds/9))
+ x=origin[0]+(v[0]-origin[0])*q;y=origin[1]+(v[1]-origin[1])*q
+ if(q===1&&branch===1){branch=2;visited.add(key());menu()}
+ if(q===0&&branch===3){branch=0;offer=false;menu()}
+ return
+ }
+ f=Math.min(1,f+ds/(trip[2]*9))
+ let path=$(key()),p=path.getPointAtLength(path.getTotalLength()*(trip.back?1-f:f));x=p.x;y=p.y
+ let see=!!(v&&!visited.has(key())&&Math.hypot(x-v[0],y-v[1])<(storm?79:94))
+ if(see!==offer){offer=see;menu()}
+ if(f===1){here=trip[trip.back?0:1];prev=trip.back?null:trip;trip=null;offer=false;menu()}
+}
+let hits=[]
+$('box').onclick=e=>{let r=$('box').getBoundingClientRect();for(let [a,b,fn] of hits)if(Math.hypot(e.clientX-r.left-a,e.clientY-r.top-b)<29){fn();break}}
+function draw(){
+ let w=$('box').clientWidth,h=$('box').clientHeight
+ if(c.canvas.width!==w||c.canvas.height!==h){c.canvas.width=w;c.canvas.height=h}
+ let z=overview?Math.min(w/770,h/775):Math.min(w/221,h/290,2.7),a=overview?380:Math.max(w/z/2,Math.min(760-w/z/2,x)),b=overview?382:Math.max(h/z/2,Math.min(765-h/z/2,y-36))
+ if(w/z>760)a=380;if(h/z>765)b=382
+ let left=a-w/z/2,top=b-h/z/2,X=u=>(u-left)*z,Y=u=>(u-top)*z
+ $('map').setAttribute('viewBox',[left,top,w/z,h/z].join(' '))
+ $('hero').setAttribute('transform','translate('+x+' '+y+') scale('+(.74/z)+')')
+ let r=storm?82:124
+ if(Math.hypot(x-stamp[0],y-stamp[1])>3||stamp[2]!==r){clearFog(m,x,y,r);stamp=[x,y,r]}
+ c.clearRect(0,0,w,h);c.drawImage(memory,X(0),Y(0),760*z,765*z)
+ c.fillStyle='#163b4466';c.fillRect(0,0,w,h)
+ clearFog(c,X(x),Y(y),r*z)
+ if(storm){c.fillStyle='#d8eff655';c.fillRect(0,0,w,h)}
+ c.beginPath();c.strokeStyle=storm?'#ffffffbb':'#ffefb570'
+ for(let i=0;i<(storm?260:45);i++){
+ let u=((i*173.23-clock*(storm?220:26)*(1+i%3*.2))%w+w)%w,v=(i*93.28+clock*(storm?110:8))%h
+ c.moveTo(u,v);c.lineTo(u-7,v+(storm?4:1))
+ }c.stroke()
+ hits=[]
+ function marker(u,v,t,fn){
+ u=Math.max(32,Math.min(w-32,u));v=Math.max(34,Math.min(h-65,v))
+ hits.push([u,v,fn]);c.fillStyle='#10504b';c.strokeStyle='#ffeba4';c.lineWidth=2;c.beginPath();c.arc(u,v,16,0,7);c.fill();c.stroke()
+ c.fillStyle='#fff0bf';c.font='bold 16px Georgia';c.textAlign='center';c.fillText(t,u,v+5)
+ }
+ if(!trip&&N[here][3]!=='exit')for(let e of E.filter(e=>e[0]===here)){
+ let p=$(e[0]+e[1]),l=p.getPointAtLength(Math.min(54,p.getTotalLength()*.65))
+ marker(X(l.x),Y(l.y),String(hits.length+1),()=>depart(e))
+ }
+ if(offer&&!branch){let v=side[key()];marker(X(v[0]),Y(v[1])-24,'✦',()=>$('choices').firstChild.click())}
+ $('bar').value=f
+ $('time').textContent=trip&& !branch?'≈ '+Math.ceil((1-f)*trip[2]*9/(storm?.55:1)/speed)+' с':'В пути '+Math.floor(elapsed/60)+' мин '+Math.floor(elapsed%60)+' с'
+}
+function loop(t){if(t-last>=32){let dt=Math.min(.15,(t-last)/1000);last=t;clock+=dt;step(dt*speed);draw()}requestAnimationFrame(loop)}
+menu();draw();requestAnimationFrame(loop)
+</script></html>
