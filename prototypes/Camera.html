@@ -3,7 +3,7 @@
 @media(max-width:820px){body{padding:0 5px;margin:4px auto;font-size:13px}main{display:block;margin-top:6px}header small{display:none}h1{font-size:22px}button,select{padding:8px 6px;min-height:38px}nav,footer{gap:3px}#roster button{font-size:10px;padding:1px}#roster{gap:2px;margin-bottom:8px}#face{float:left;width:30%;margin-right:12px}hr{clear:both}h2{font-size:22px}footer button{flex:auto}}
 #view{margin-bottom:0}#mag{min-width:42px;text-align:center;color:#edcd90}#view button:nth-last-child(-n+3){min-width:40px} @media(max-width:650px){#view small{display:none}#view button{padding:6px 3px;min-width:26px!important}#view{font-size:12px}} </style><header><h1>Семеро на тракте</h1><small>ЭКСПЕДИЦИЯ　 /　 ТАКТИКА</small></header><nav id="tabs"></nav><footer id="view"><small>РАКУРС</small><button onclick="view(.5)">Низкий</button><button onclick="view(.8)">Наклонный</button><button onclick="view(1)">Сверху</button><button onclick="zoom(.88)">−</button><output id="mag"></output><button onclick="zoom(1/.88)">+</button></footer>
 <main><article><canvas id="field" width="1000" height="700"></canvas><noscript>Открой страницу в браузере с JavaScript.</noscript>
-<footer><button id="play" onclick="pause()">Ⅱ</button><button onclick="start(mode)">↻</button><select id="rate"><option value=".5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select><button id="all" onclick="selectAll()">Все</button><button id="auto" onclick="release()">В бой</button><button id="fire" onclick="aiming=!aiming">Огонь</button><button onclick="home()">Центр</button></footer>
+<footer><button id="play" onclick="pause()">Ⅱ</button><button onclick="start(mode)">↻</button><select id="size" aria-label="Число врагов" onchange="size=+value;blur();start(0)"><option value="7">7 врагов</option><option value="14" selected>14 врагов</option><option value="21">21 враг</option></select><select id="rate" aria-label="Скорость"><option value=".5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select><button id="all" onclick="selectAll()">Все</button><button id="auto" onclick="release()">В бой</button><button id="fire" onclick="aiming=!aiming">Огонь</button><button onclick="home()">Центр</button></footer>
 <div id="state">Загрузка…</div><div id="roster"></div></article><aside><div id="face" class="art"></div><small id="role"></small><h2 id="who"></h2><p id="trait"></p><hr><label><input id="marks" type="checkbox" checked> Шесть мест контакта</label><p id="info"></p></aside></main>
 <p id="help">Коснись героя или портрета, затем земли для движения или врага для атаки. «Все» выбирает отряд. «В бой» возвращает выбранным свободную атаку. Для взрыва нажми «Огонь» и укажи точку. Веди пальцем по полю для обзора. Мышь — рамка выделения, ПКМ для приказа, колесо для масштаба. WASD — камера, пробел — пауза.</p>
 <script>const $=id=>document.getElementById(id),c=$('field').getContext('2d'),{sin,cos,PI}=Math;
@@ -60,8 +60,8 @@ function ring(x,y,r,col,w){c.beginPath();c.ellipse(x,y,r,r*pitch,0,0,7);c.stroke
 let pitch=.8;
 function view(n){pitch=n;[.5,.8,1].forEach((v,i)=>$('view').querySelectorAll('button')[i].classList.toggle('on',n===v))}
 view(.8)
-let selected=[],mode=0,flying=false,units=[],shots=[],fx=[],cam,scale=.76,drag,keys={},aiming=false,cool,end,warning,autoFire;
-const scenes=['Тракт · 7×7','Засада · 7×24','Великан · 7×1','Мост · 7×15','Склеп · 7×12','Разведка'],tips=['Свяжи щиты в центре и отправь секирщика к лучникам.','Враги идут со всех сторон. Места вокруг каждого героя ограничены.','Красный круг — замах. Отведи бойцов до удара.','Займи переправу, пока налётчики на дальнем берегу.','Два зала соединены узкой галереей. Вымани стражу к двери.','Выбери всех и укажи точку на земле. Здесь можно испытать движение без боя.'];
+let selected=[],mode=0,flying=false,units=[],shots=[],fx=[],cam,scale=.76,drag,keys={},aiming=false,cool,end,warning,autoFire,size=14,wave=null;
+const scenes=['Тракт · 7×7','Засада · 7×24','Великан · 7×1','Мост · 7×15','Склеп · 7×12','Разведка'],tips=['Передние герои держат врагов. Когда у героя занято 4 места из 6, следующие идут мимо него в тыл. Павший или ушедший герой тоже открывает проход.','Враги идут со всех сторон. Места вокруг каждого героя ограничены.','Красный круг — замах. Отведи бойцов до удара.','Займи переправу, пока налётчики на дальнем берегу.','Два зала соединены узкой галереей. Вымани стражу к двери.','Выбери всех и укажи точку на земле. Здесь можно испытать движение без боя.'];
 const pt=(x,y)=>({x,y}),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),cl=(x,l,h)=>Math.min(h,Math.max(l,x)),alive=a=>a.hp>0, offset=(a,r,i)=>pt(a.x+r*cos(i),a.y+r*sin(i)),heroTeam=()=>units.slice(0,7),gate=()=>mode===3||mode===4,width=()=>mode===3?136:93;
 function valid(p){return Math.abs(p.x)<1000&&Math.abs(p.y)<970&&(!gate()||Math.abs(p.x)>112||Math.abs(p.y)<width())}
 function selectAll(){selected=heroTeam().filter(alive).map(a=>a.i);highlight()}
@@ -70,12 +70,56 @@ function release(){for(let i of selected){let a=units[i];a.order=a.lock=a.hold=n
 function home(){let h=heroTeam().find(x=>selected.includes(x.i)&&alive(x));cam=h?pt(h.x,h.y):pt(0,0)}
 function zoom(f){scale=cl(scale*f,.5,2)}
 function start(k){
-mode=k;t=0;run=true;$('play').textContent='Ⅱ';units=[];shots=[];fx=[];cam=pt(0,0);cool=0;autoFire=7;warning=end=null;aiming=false;
+mode=k;t=0;run=true;wave=null;scenes[0]='Тракт · 7×'+size;$('size').hidden=k!==0;$('play').textContent='Ⅱ';units=[];shots=[];fx=[];cam=pt(0,0);cool=0;autoFire=7;warning=end=null;aiming=false;
 $('tabs').innerHTML=scenes.map((n,i)=>'<button class="'+(i===k?'on':'')+'" onclick="start('+i+')">'+n+'</button>').join('');$('info').textContent=tips[k];
-function spawn(i,e,x,y){let boss=e&&k===2,bow=e?!boss&&k!==1&&i%7>=5:i>=4,hp=e?boss?610:k===1?31:62:bow?94:155;units.push({x,y,i,e,bow,boss,hp,max:hp,cd:i*.11,air:0,hit:0,flash:0,slot:-1})}
+function spawn(i,e,x,y){let boss=e&&k===2,bow=e?!boss&&k!==1&&i%7>=5&&(k!==0||i<7||size===21&&i<14):i>=4,hp=e?boss?610:k===1?31:62:bow?94:155;units.push({x,y,i,e,bow,boss,hp,max:hp,cd:i*.11,air:0,hit:0,flash:0,slot:-1})}
 for(let i=0;i<7;i++)spawn(i,0,(k===1?64:-212)-(i>=4?125:0),i<4?(i-1.5)*119:(i-5)*164)
-for(let i=0;i<[7,24,1,15,12,0][k];i++){let p=k===1?pt(420*cos(i*PI/12),442*sin(i*PI/12)):pt(215+Math.floor(i/5)*89,k===2?0:(i%5-2)*112);spawn(i,1,p.x,p.y)}
+for(let i=0;i<[size===14?8:size,24,1,15,12,0][k];i++){let p=k===1?pt(420*cos(i*PI/12),442*sin(i*PI/12)):pt(215+Math.floor(i/5)*89,k===2?0:(i%5-2)*112);spawn(i,1,p.x,p.y)}
+if(k===0&&size===14)wave={at:12,go(){for(let i=8;i<14;i++)spawn(i,1,640+(i%2)*70,(i-10.5)*90)}};
 choose(5);selectAll()}
+// Эксперимент «4 из 6» (Q031): враг ближнего боя проходит в тыл мимо переднего героя, только если у того занято OPEN мест.
+const OPEN=4,LANE=65,front=h=>!h.e&&!h.bow,inContact=(a,h)=>a.slot>=0&&dist(a,slots(h)[a.slot])<34;
+// Положение героя h относительно пути a → g: along — сколько до него идти, side — отступ вбок.
+function onPath(a,g,h){let l=dist(a,g)||1,ux=(g.x-a.x)/l,uy=(g.y-a.y)/l,x=h.x-a.x,y=h.y-a.y;return {along:x*ux+y*uy,side:x*uy-y*ux,ux,uy,l}}
+function pickTarget(a,foes){
+if(mode!==0||!a.e||a.bow)return foes[0];
+let old=a.target,room=h=>units.filter(o=>o!==a&&alive(o)&&o.target===h&&o.slot>=0).length<6;
+if(old&&alive(old)&&(a.broke||front(old)&&inContact(a,old))){a.via=null;return old}
+a.broke=false;
+let rear=foes.filter(h=>h.bow),goal=rear.find(room);
+if(!goal){a.via=null;return rear.length&&foes.find(room)||foes[0]}
+let ahead=foes.filter(front).map(h=>({h,...onPath(a,goal,h)})).filter(p=>p.along>0&&p.along<p.l);
+if(a.via&&(!alive(a.via)||count(a.via)<OPEN||!ahead.some(p=>p.h===a.via))){a.broke=alive(a.via)&&count(a.via)>=OPEN;a.via=null;if(a.broke)return goal}
+if(a.via)return goal;
+// Уже идёт к переднему герою: не переключается на соседа, пока тот держит участок и не ушёл с места.
+if(old&&alive(old)&&front(old)&&!old.order&&a.slot>=0&&a.post&&dist(old,a.post)<LANE*2&&count(old)<OPEN)return old;
+if(!ahead.length){a.broke=true;return goal}
+let block=ahead.filter(p=>Math.abs(p.side)<LANE).sort((p,q)=>p.along-q.along||Math.abs(p.side)-Math.abs(q.side))[0];
+if(!block)return goal;
+if(count(block.h)<OPEN){a.post=pt(block.h.x,block.h.y);return block.h}
+a.via=block.h;
+return goal}
+// Тела, которые нужно обходить: герои, лучники и враги, уже занявшие место в схватке.
+function bodies(a){return units.filter(o=>o!==a&&alive(o)&&o.air<=0&&!o.order&&(!o.e||o.bow||o.target&&inContact(o,o.target)))}
+// Путь к точке g в обход тел, шаги только по шести направлениям. Пустой список — дорога свободна.
+function route(a,g){
+let B=bodies(a),R=48.5,S=22,l=dist(a,g)||1,ux=(g.x-a.x)/l,uy=(g.y-a.y)/l;
+if(!B.some(o=>{let k=cl((o.x-a.x)*ux+(o.y-a.y)*uy,0,l);return dist(o,pt(a.x+ux*k,a.y+uy*k))<R}))return [];
+let first={...pt(a.x,a.y),q:0,r:0,cost:0,rank:l},open=[first],seen=new Map([['0,0',0]]),best=first;
+for(let n=0;n<1500&&open.length;n++){
+let m=0;open.forEach((o,i)=>{if(o.rank<open[m].rank)m=i});let c=open.splice(m,1)[0];
+if(dist(c,g)<dist(best,g))best=c;if(dist(c,g)<S*.7)break;
+for(let [q,r] of [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]){
+q+=c.q;r+=c.r;let w=pt(a.x+S*(q+r/2),a.y+S*r*.8660254),key=q+','+r,cost=c.cost+S;
+if(seen.get(key)<=cost||!valid(w)||B.some(o=>dist(w,o)<R&&dist(w,o)<dist(c,o)))continue;
+seen.set(key,cost);open.push({...w,q,r,cost,from:c,rank:cost+dist(w,g)})}}
+let P=[];for(let c=best;c.from;c=c.from)P.unshift(pt(c.x,c.y));
+return P.length?P:[pt(a.x,a.y)]}
+function follow(a,g,d){
+if(!a.path||t>=a.plan||dist(g,a.aim)>30){a.path=route(a,g);a.plan=t+.35;a.aim=g}
+if(!a.path.length)return move(a,g,d);
+a.way=null;while(a.path.length>1&&dist(a,a.path[0])<2)a.path.shift();
+let p=a.path[0],f=Math.min(1,d/(dist(a,p)||1));a.x=mix(a.x,p.x,f);a.y=mix(a.y,p.y,f)}
 function slots(a){return Array.from({length:6},(_,i)=>offset(a,a.boss?110:66,i*PI/3))}
 function move(a,p,d){
 let g=p;if(gate()&&((a.x<-112&&p.x>=-112)||(a.x>112&&p.x<=112))&&Math.abs(a.y)>width()-24)g=pt(Math.sign(a.x)*135,cl(p.y,-55,55));
@@ -97,6 +141,7 @@ function blast(p,bad){fx.push({...p,age:0,bad});for(let a of units)if(alive(a)&&
 function cast(p){let a=units[5];if(!alive(a)||cool>0)return;shots.push({x:a.x,y:a.y,p,age:0,dur:1.2,fire:true});cool=10;autoFire=t+11;aiming=false}
 function tick(d){
 if(end)return;t+=d;cool=Math.max(0,cool-d);
+if(wave&&(t>=wave.at||!units.some(a=>a.e&&alive(a)))){wave.go();wave=null}
 let live=units.filter(alive),en=live.filter(a=>a.e);
 if(mode!==5&&(!en.length||live.length===en.length)){if(units.some(x=>x.air>0)||fx.length){for(let x of units)if(x.air>0){move(x,pt(x.x+x.vel.x,x.y+x.vel.y),d*Math.hypot(x.vel.x,x.vel.y)*x.air);x.air-=d}fx=fx.filter(f=>(f.age+=d)<1.6);shots=[];return}end=en.length?'Отряд пал':'Победа';return}
 if(!aiming&&t>=autoFire&&en.length)cast(pt(en[0].x,en[0].y))
@@ -108,14 +153,14 @@ if(!alive(a))continue;
 if(a.order){a.slot=-1;move(a,a.order,d*79);if(dist(a,a.order)<6){a.hold=true;a.order=null}continue}
 let foes=live.filter(x=>x.e!==a.e&&alive(x)).sort((x,y)=>dist(a,x)-dist(a,y));
 if(!foes.length)continue;
-let target=a.lock&&alive(a.lock)?a.lock:foes[0];
+let target=a.lock&&alive(a.lock)?a.lock:pickTarget(a,foes);
 if(a.target!==target){a.slot=-1;a.target=target}
 let goal=target,l=dist(a,target),reach=a.bow?345:a.boss?118:target.boss?123:78;
 if(!a.bow&&!a.boss){
-let S=slots(target),free=S.map((p,i)=>i).filter(i=>valid(S[i])&&!live.some(o=>o!==a&&!o.order&&o.target===target&&o.slot===i));
+let smart=mode===0&&a.e,B=smart?bodies(a):[],S=slots(target),free=S.map((p,i)=>i).filter(i=>valid(S[i])&&!(smart&&B.some(o=>dist(o,S[i])<40))&&!live.some(o=>o!==a&&!o.order&&o.target===target&&o.slot===i));
 if(!free.includes(a.slot))a.slot=free.sort((i,j)=>dist(a,S[i])-dist(a,S[j]))[0]??-1;
 if(a.slot<0){if(l>137)move(a,target,d*41);continue}
-goal=S[a.slot];if(dist(a,goal)>12&&!a.hold)move(a,goal,d*(a.e?45:53));
+goal=S[a.slot];if(dist(a,goal)>12&&!a.hold)(smart?follow:move)(a,goal,d*(a.e?45:53));
 if(dist(a,goal)>34&&!a.hold)continue
 }else if(l>reach&&!a.hold)move(a,target,d*39);
 if(gate()&&a.bow&&a.x*target.x<0&&Math.abs(a.y+(target.y-a.y)*(-a.x)/(target.x-a.x))>width()){if(!a.hold)move(a,pt(0,0),d*39);continue}if(l>reach||a.cd>0)continue;
@@ -125,7 +170,7 @@ else if(a.bow)shots.push({x:a.x,y:a.y,p:target,age:0,dur:.68,magic:!a.e&&a.i===5
 else hurt(target,a.e?7:15)
 }
 for(let i=0;i<live.length;i++)for(let j=0;j<i;j++){let a=live[i],b=live[j],r=dist(a,b)||.01,min=a.boss||b.boss?91:48;if(r<min){let ang=Math.atan2(a.y-b.y,a.x-b.x);for(let [o,s] of [[a,1],[b,-1]]){let p=offset(o,s*(min-r)*.45,ang);if(valid(p)){Object.assign(o,p);o.way=null}}}}
-shots=shots.filter(s=>{s.age+=d;if(s.age<s.dur)return true;if(s.fire)blast(s.p,false);else hurt(s.p,s.e?7:13);return false});fx=fx.filter(f=>(f.age+=d)<1.6)
+shots=shots.filter(s=>{s.age+=d;if(s.age<s.dur)return true;if(s.fire)blast(s.p,false);else hurt(s.p,s.e?7:s.magic?13:15);return false});fx=fx.filter(f=>(f.age+=d)<1.6)
 }
 function draw(){
 $('mag').textContent=Math.round(scale*100)+'%';
@@ -148,13 +193,15 @@ let x=a.x,y=a.y*pitch,z=a.air>0?95*sin(PI*a.air/.93):0;
 c.save();if(z){oval(x,y,21,7,'#12121277');c.translate(x,y-z-22);c.rotate(a.air*6);c.translate(-x,22-y)}flying=z>0;
 unit([x,y,a.e,a.i,a.bow,a.boss,a.hit>0]);c.restore();
 if(a.flash>0)light(x,y-20,36,'#ffb25f');
-let h=y-(a.boss?130:a.e?56:70)-z;box(x-17,h,34,5,'#25231d');box(x-16,h+1,32*a.hp/a.max,3,a.e?'#f57655':'#94edbb')
+let h=y-(a.boss?130:a.e?56:70)-z;box(x-17,h,34,5,'#25231d');box(x-16,h+1,32*a.hp/a.max,3,a.e?'#f57655':'#94edbb');
+if(mode===0&&alive(a)&&$('marks').checked){let n=front(a)?count(a):0;if(front(a))label(n+'/6',x+38,h+8,n>=OPEN?'#ff6a52':'#ffe9b0');else if(a.broke)label('!',x,h-5,'#ff6a52',26)}
 }
 for(let s of shots){let v=s.age/s.dur,x=mix(s.x,s.p.x,v),y=mix(s.y,s.p.y,v)*pitch-29-85*sin(v*PI);if(s.fire||s.magic)light(x,y,s.fire?64:21,'#ff5410');oval(x,y,s.fire?14:4,s.fire?14:3,'#ffec99')}
 for(let f of fx){c.save();c.globalAlpha=1-f.age/1.6;light(f.x,f.y*pitch,157,f.bad?'#e6b588':'#ff6414');for(let j=1;j<64;j++){let r=R(j)*185*Math.min(1,f.age*2);oval(f.x+r*cos(j),f.y*pitch+r*sin(j)*pitch-75*Math.abs(sin(f.age*3))*R(j+1),4,6,f.bad?'#978272':'#ffdc6a')}c.restore()}
 c.restore();if(drag?.rect){let {x,y,X,Y}=drag;box(x,y,X-x,Y-y,'#ffe99644');c.strokeStyle='#ffe996';c.strokeRect(x,y,X-x,Y-y)}
-$('state').textContent=end?end+' · ↻ Сыграть снова':aiming?'Укажи точку взрыва':(run?'':'Пауза · ')+'Герои '+heroTeam().filter(alive).length+' / 7　 Враги '+units.slice(7).filter(alive).length+'　'+(warning?'Уходи из круга!':mode===5?'Разведка':'В контакте '+count(focus)+' / 6');
+$('state').textContent=end?end+' · ↻ Сыграть снова':aiming?'Укажи точку взрыва':(run?'':'Пауза · ')+'Герои '+heroTeam().filter(alive).length+' / 7　 Враги '+units.slice(7).filter(alive).length+'　'+(warning?'Уходи из круга!':mode===5?'Разведка':mode===0?'Прорвались '+units.filter(a=>a.broke&&alive(a)).length+(wave?'　 Подкрепление через '+Math.ceil(wave.at-t)+' с':''):'В контакте '+count(focus)+' / 6');
 $('fire').disabled=cool>0||!alive(units[5]);$('fire').textContent=cool>0?'Огонь '+Math.ceil(cool):'Огонь';$('fire').classList.toggle('on',aiming);$('all').classList.toggle('on',selected.length===7)}
+function label(s,x,y,f,z=17){c.font='bold '+z+'px system-ui';c.textAlign='center';c.lineWidth=4;c.strokeStyle='#1b1512';c.strokeText(s,x,y);c.fillStyle=f;c.fillText(s,x,y)}
 function count(a){if(!a)return 0;return units.filter(x=>alive(x)&&x.target===a&&x.slot>=0&&!x.order&&dist(x,slots(a)[x.slot])<34).length}
 let cv=$('field');
 function screen(e){let r=cv.getBoundingClientRect();return pt((e.clientX-r.left)*1000/r.width,(e.clientY-r.top)*700/r.height)}
