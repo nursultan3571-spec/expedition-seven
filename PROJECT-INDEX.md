@@ -16,6 +16,7 @@
 | Генератор или профессии | [Персонажи](docs/CHARACTERS.md) или [классы](docs/CLASSES.md) |
 | География и содержание региона | [Указатель нодов](docs/wiki/README.md) → страница нужного нода |
 | Текущий приоритет или вопрос | [Статус](STATUS.md) или поиск номера в [реестре](docs/backlog/README.md) |
+| Перенос путешествия в Godot | [Оригинал HTML-демки](prototypes/chapter-one/expedition-seven.html) · [Задание Claude](ai/briefs/CLAUDE-JOURNEY.md) |
 | Эксперимент HTML | [Прототипы](prototypes/README.md) |
 
 ## Карта модулей
