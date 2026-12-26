@@ -3,3 +3,12 @@ out/
 .env*
 *.key
 *.pem
+
+# Godot 4 local credentials and generated builds
+export_credentials.cfg
+*.keystore
+*.jks
+*.p12
+*.pfx
+/godot/builds/
+/godot/exports/
