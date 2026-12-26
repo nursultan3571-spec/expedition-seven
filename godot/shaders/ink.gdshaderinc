@@ -10,6 +10,7 @@ global uniform float g_fog_on;    // туман войны включён
 global uniform vec3 g_lamp0;      // x, y, радиус: отряд
 global uniform vec3 g_lamp1;      // застава
 global uniform vec3 g_lamp2;      // стан
+global uniform sampler2D g_lamp_map : filter_linear, repeat_disable; // свет окон и костров большого края, у перевала чёрная
 
 global uniform sampler2D g_noise : filter_linear, repeat_enable; // 256×256 случайных чисел
 
@@ -29,6 +30,7 @@ vec3 lamps(vec2 w) {
 	vec3 s = vec3(0);
 	vec3 L[3] = { g_lamp0, g_lamp1, g_lamp2 };
 	for (int i = 0; i < 3; i++) { float d = length((w - L[i].xy) * vec2(1, 1.35)) / L[i].z; s += vec3(1., .62, .26) * exp(-d * d * 2.2); }
+	s += vec3(1., .62, .26) * textureLod(g_lamp_map, w / g_world, 0.).r * (1. + .05 * sin(g_time * 7. + w.x * .01));
 	return s / (1. + s * .55) * g_night;
 }
 float cloud_shade(vec2 w) {

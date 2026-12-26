@@ -3,9 +3,10 @@ extends RefCounted
 ## Туман войны. Лучи расходятся от отряда и упираются в горы; с высоты видно дальше.
 ## Лучи и сетка считаются понемногу каждый кадр, чтобы не было рывков.
 
-const CELL: float = 25.0
 const RAYS: int = 480
+const MARGIN: float = 300.0       # запас вокруг обзора, где место ещё бледнеет
 
+var cell: float = 25.0           # размер клетки, px карты
 var w: int
 var h: int
 var texture: Texture2D           # сглаженная, её читают шейдеры карты
@@ -28,8 +29,9 @@ var _row: int = 0
 
 func setup(region: Region, parent: Node) -> void:
 	_size = region.size
-	w = int(_size.x / CELL)
-	h = int(_size.y / CELL)
+	cell = region.fog_cell
+	w = int(_size.x / cell)
+	h = int(_size.y / cell)
 	var n: int = w * h
 	opened.resize(n)
 	seen.resize(n)
@@ -56,14 +58,14 @@ func setup(region: Region, parent: Node) -> void:
 	texture = v.get_texture()
 	for m: Dictionary in region.data["massifs"]:
 		var c: Vector2 = Vector2(m["x"], float(m["y"]) - float(m["depth"]) * 0.5)
-		var r: Vector2 = Vector2(float(region.art["sizes"][m["id"]][0]) * 0.46, float(m["depth"]) * 0.62)
-		for j: int in range(maxi(0, int((c.y - r.y) / CELL)), mini(h, int((c.y + r.y) / CELL) + 1)):
-			for i: int in range(maxi(0, int((c.x - r.x) / CELL)), mini(w, int((c.x + r.x) / CELL) + 1)):
-				var q: float = ((Vector2(i + 0.5, j + 0.5) * CELL - c) / r).length_squared()
+		var r: Vector2 = Vector2(float(region.art["sizes"][m["id"]][0]) * float(m.get("scale", 1.0)) * 0.46, float(m["depth"]) * 0.62)
+		for j: int in range(maxi(0, int((c.y - r.y) / cell)), mini(h, int((c.y + r.y) / cell) + 1)):
+			for i: int in range(maxi(0, int((c.x - r.x) / cell)), mini(w, int((c.x + r.x) / cell) + 1)):
+				var q: float = ((Vector2(i + 0.5, j + 0.5) * cell - c) / r).length_squared()
 				if q < 1.0:
 					_land[j * w + i] = maxf(_land[j * w + i], float(m["height"]) * pow(1.0 - q, 0.8))
-	for t: Array in region.data["trees"]:
-		var k: int = int(float(t[1]) / CELL) * w + int(float(t[0]) / CELL)
+	for i: int in range(0, region.trees.size(), 4):
+		var k: int = mini(int(region.trees[i + 1] / cell), h - 1) * w + mini(int(region.trees[i] / cell), w - 1)
 		_land[k] = maxf(_land[k], 22.0 if _land[k] > 0.0 else 6.0)   # одинокое дерево обзор не закрывает
 
 
@@ -91,7 +93,7 @@ func _cast(count: int) -> void:
 			var p: Vector2 = _from + d * t
 			if p.x < 0.0 or p.y < 0.0 or p.x >= _size.x or p.y >= _size.y:
 				break
-			var k: int = int(p.y / CELL) * w + int(p.x / CELL)
+			var k: int = int(p.y / cell) * w + int(p.x / cell)
 			var z: float = _land[k]
 			var q: float = (z - _eye) / (t + 60.0)
 			if t < 90.0 or q >= top - 0.03:
@@ -100,7 +102,7 @@ func _cast(count: int) -> void:
 					_next[k] = maxf(_next[k], 1.0 - smoothstep(lim * 0.8, lim, t))
 			if t > 70.0:
 				top = maxf(top, q)
-			t += CELL * 0.8
+			t += cell * 0.8
 	_ray = mini(RAYS, _ray + count)
 	if _ray >= RAYS:
 		var x: PackedFloat32Array = _target
@@ -108,10 +110,22 @@ func _cast(count: int) -> void:
 		_next = x
 
 
-func _step_rows(from: int, to: int, dt: float) -> void:
+## Клетки, до которых сейчас достаёт обзор. На большом крае остальные не трогаем.
+func _window() -> Rect2i:
+	var a: Vector2i = Vector2i(((_from - Vector2.ONE * (_far + MARGIN)) / cell).floor()).max(Vector2i.ZERO)
+	var b: Vector2i = Vector2i(((_from + Vector2.ONE * (_far + MARGIN)) / cell).ceil()).min(Vector2i(w, h))
+	return Rect2i(a, b - a)
+
+
+func _step_rows(area: Rect2i, dt: float) -> void:
+	for j: int in range(area.position.y, area.end.y):
+		_step_cells(j * w + area.position.x, j * w + area.end.x, dt)
+
+
+func _step_cells(from: int, to: int, dt: float) -> void:
 	var a: float = 1.0 - exp(-dt * 1.6)
 	var r: float = dt * 0.42
-	for k: int in range(from * w, to * w):
+	for k: int in range(from, to):
 		var g: float = _target[k]
 		var s: float = seen[k]
 		if g <= 0.0 and s < 0.004:
@@ -131,22 +145,28 @@ func update(dt: float) -> void:
 	if _ray < RAYS:
 		_cast(ceili(RAYS * dt / 0.34))
 	const PART: int = 4
-	var a: int = h * _row / PART
-	var b: int = h * (_row + 1) / PART
-	_step_rows(a, b, dt * PART)
+	var all: Rect2i = _window()
+	var a: int = all.size.y * _row / PART
+	var b: int = all.size.y * (_row + 1) / PART
+	_step_rows(Rect2i(all.position.x, all.position.y + a, all.size.x, b - a), dt * PART)
 	_row = (_row + 1) % PART
-	_upload()
+	if _row % 2 == 0:
+		_upload()
 
 
 ## Сразу довести обзор до конца: при старте и после особых мест.
 func settle(seconds: float) -> void:
 	_cast(RAYS)
-	_step_rows(0, h, seconds)
+	_step_rows(Rect2i(0, 0, w, h), seconds)
 	_upload()
 
 
 func _upload() -> void:
 	_cells.update(Image.create_from_data(w, h, false, Image.FORMAT_RG8, _bytes))
+
+
+func is_open(p: Vector2) -> bool:
+	return opened[clampi(int(p.y / cell), 0, h - 1) * w + clampi(int(p.x / cell), 0, w - 1)] > 0.5
 
 
 func opened_share() -> float:

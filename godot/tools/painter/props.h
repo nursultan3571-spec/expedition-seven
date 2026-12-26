@@ -1,0 +1,10 @@
+// Рисование предметов из многоугольников и клякс: общая часть props.cpp и props_chapter.cpp
+#include "paint.h"
+typedef vector<pair<F,F>> Ln;
+struct Sc{Ref R;F k;Sc(int w,int h):R(w,h){R.hmin=-1;}
+ void poly(const Ln&p,C c,F L,F z,F dx=0,F dy=1,F jag=0,int sd=0,F grad=0){int W=R.W,H=R.H;F x0=1e9,x1=-1e9;for(auto&q:p){x0=min(x0,q.first);x1=max(x1,q.first);}for(int y=0;y<H;y++)for(int x=0;x<W;x++){F X=x+(jag?(vn(x*.16f,y*.16f,sd)-.5f)*jag:0),Y=y+(jag?(vn(x*.16f,y*.16f,sd+3)-.5f)*jag:0);bool in=false;for(size_t i=0,j=p.size()-1;i<p.size();j=i++)if((p[i].second>Y)!=(p[j].second>Y)&&X<(p[j].first-p[i].first)*(Y-p[i].second)/(p[j].second-p[i].second)+p[i].first)in=!in;if(!in)continue;int q=y*W+x;R.m[q]=1;R.c[q]=c;R.L[q]=cl(L-grad*((x-x0)/(x1-x0+1)-.5f));R.z[q]=z;F l=hypotf(dx,dy);R.dx[q]=dx/l;R.dy[q]=dy/l;R.h[q]=1;}}
+ void blob(F cx,F cy,F r,F ry,C c,F z,int sd,F jag=.35f,F lift=0){int W=R.W,H=R.H;for(int y=0;y<H;y++)for(int x=0;x<W;x++){F u=(x-cx)/r,v=(y-cy)/ry;F d=hypotf(u,v)+(fb(x*.09f,y*.09f,3,sd)-.5f)*jag;if(d>1)continue;int q=y*W+x;F nz=sqrtf(max(0.f,1-u*u-v*v));F L=cl(.42f+lift+(-u*.42f-v*.50f+nz*.12f)+(vn(x*.14f,y*.14f,sd+9)-.5f)*.28f);R.m[q]=1;R.c[q]=c;R.L[q]=L;R.z[q]=z;R.h[q]=1;F l=hypotf(u,v)+.01f;R.dx[q]=-v/l*.8f+.3f;R.dy[q]=u/l*.8f+.3f;}}
+};
+static void out(Sc&s,const string&n,F iw,vector<F>sz,F hz=0,bool ink=true,F lk=2.2f,C dark={.42f,.50f,.62f},C lite={1.22f,1.12f,.92f}){Ref&R=s.R;Ink I(R.W,R.H),K(R.W,R.H);contour(I,R,5,iw,3);K.a=I.a;if(ink)hatch(I,R,6,15,1.4f,.42f,.8f,5);Img w(R.W,R.H);wash(w,R,3,.5f);if(ink)inkOver(w,I,hex(0x2c1e18));w.save("out/"+n+"_w.pam");
+ for(size_t i=0;i<R.c.size();i++){C a=R.c[i];F L=R.L[i];C c=mix(mul(a,dark),mul(a,lite),sm(.12f,.85f,L));R.c[i]={cl(c.r),cl(c.g),cl(c.b)};}Img g(R.W,R.H);gouache(g,R,sz,lk,8,.05f);for(size_t i=0;i<R.m.size();i++)g.d[i*4+3]*=R.m[i];g.save("out/"+n+"_g.pam");
+ Img d(R.W,R.H);for(size_t i=0;i<K.a.size();i++){d.d[i*4]=K.a[i];d.d[i*4+1]=R.m[i];d.d[i*4+3]=1;}d.save("out/"+n+"_s.pam");printf("%s %d %d\n",n.c_str(),R.W,R.H);}
