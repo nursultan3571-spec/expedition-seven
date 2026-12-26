@@ -1,15 +1,15 @@
-# Expedition Seven: карта в Godot
+# Expedition Seven: путешествие в Godot
 
-Участок «Ветреный перевал»: движок 4.8, renderer Compatibility, GDScript с типами. [Состояние и ограничения](../docs/GODOT-STATUS.md) · [Где что менять](../PROJECT-INDEX.md#карта-модулей)
+Первая глава от Северной Палаты Дорог до границы края и шоукейс «Ветреный перевал»: движок 4.8, renderer Compatibility, GDScript с типами. [Состояние и ограничения](../docs/GODOT-STATUS.md) · [Где что менять](../PROJECT-INDEX.md#карта-модулей)
 
 ## Запуск
 1. Откройте Godot 4.8 (обычную версию, не .NET), нажмите «Импорт» и выберите `project.godot`.
 2. Первое открытие занимает около минуты: движок готовит картинки.
-3. F5 запускает игру.
+3. F5 запускает главу. Для шоукейса откройте `scenes/main.tscn` и нажмите F6.
 
-Управление: «В путь», перетаскивание карты, колесо или щипок для масштаба, пробел для остановки. Касание во время пейзажа возвращает к карте.
+В обеих сценах карту можно перетаскивать, колесо и щипок меняют масштаб. В главе ×1, ×3 и ×10 задают темп дороги, на развилке дорога выбирается в карточке или касанием на карте. В шоукейсе пробел останавливает отряд, касание во время пейзажа возвращает к карте.
 
-## Три уровня показа
+## Три уровня показа в шоукейсе
 | Уровень | Когда | В данных |
 |---|---|---|
 | Вид сверху | Вся дорога | сам файл нода |
@@ -21,7 +21,10 @@
 ## Файлы
 | Папка | Что внутри |
 |---|---|
-| `data/regions` | Нод: дорога, горы, лес, надписи, туман, свет, особые места |
+| `data` | Края и поход главы, [описание форматов](data/README.md) |
+| `scripts/journey` | Поход по главе, [описание модуля](scripts/journey/README.md) |
+| `art/chapter_one` | Рисунки главы. Горы и часть предметов общие с `region_01` |
+| `tools/regions` | Сборка большого края из данных одной командой |
 | `art/region_01/map` | Рисунки карты в краске |
 | `art/region_01/sketch` | Те же рисунки чернилами: яркость — это чернила |
 | `art/region_01/vista` | Крупные рисунки для пейзажей |
@@ -32,8 +35,10 @@
 | `scripts/daylight.gd` | Свет по часам |
 | `scripts/vista_side.gd` | Пейзаж сбоку |
 | `scripts/vista_gaze.gd` | Раскрытие взглядом вверх |
-| `scripts/main.gd` | Ход пробы и переходы между видами |
-| `scripts/hud.gd`, `scripts/sound_scape.gd` | Кнопки и титры, музыка и ветер |
+| `scripts/map_camera.gd`, `road_path.gd`, `screen_quality.gd`, `ui_look.gd`, `quad_mesh_2d.gd` | Общие части обеих сцен: камера, дорога, чёткость, вид кнопок, лес одной сеткой |
+| `scripts/main.gd` | Шоукейс: ход пробы и переходы между видами |
+| `scripts/hud.gd` | Кнопки и титры шоукейса |
+| `scripts/sound_scape.gd` | Музыка и ветер |
 | `shaders/ink.gdshaderinc` | Пергамент, растекание краски, бледнеющая память, свет |
 | `tools` | Рисовальщик гор, листы героев, музыка, сборка для браузера. В игру не входит |
 | `tools/source` | Исходные рисунки в краске и чернилах и данные HTML-пробы |
@@ -49,6 +54,15 @@
 Вокруг места раскрытия на карте не должно быть деревьев и камней, иначе подмена станет заметна. Поле `clear` читал только скрипт подготовки данных, сама игра ничего не убирает: уберите лишнее из `trees` и `massifs` вручную.
 
 ## Проверки
+Глава:
+```
+godot --headless --path . -s tests/chapter_data.gd             # карта и поход согласованы, рисунки на месте
+godot --headless --path . -s tests/chapter_walk.gd -- rules    # все маршруты и правила, около секунды
+godot --headless --path . -s tests/chapter_walk.gd -- map      # сцена целиком, оба выхода, около 10 секунд
+godot --headless --path . -s tests/bench.gd -- chapter         # время расчётов на кадр
+godot --path . -s tests/shoot_chapter.gd -- папка 1280x760 f:e0:pick=e1a n:e3a:at=.5:hour=22:camp w:e5m:wide   # снимки
+```
+Шоукейс:
 ```
 godot --headless --path . -s tests/region_check.gd     # файл нода без ошибок
 godot --headless --path . -s tests/journey.gd          # весь путь, оба вида, пропуск, повтор
@@ -62,14 +76,16 @@ godot --path . --write-movie ролик.avi --fixed-fps 24 -s tests/film.gd -- e
 ## Сборка
 Нужны шаблоны экспорта 4.8. Папку `build` движок сам не создаёт. Для браузера:
 ```
-mkdir -p build/web build/windows
-godot --headless --path . --export-release Web build/web/index.html
-python3 tools/build_web.py
+mkdir -p build/web build/web_showcase build/windows && touch build/.gdignore
+godot --headless --path . --export-release Web && python3 tools/build_web.py
+godot --headless --path . --export-release "Web showcase" && python3 tools/build_web.py showcase
 ```
+Получатся страница с файлами в `build/page` и один автономный файл `build/expedition-seven_chapter.html`, для шоукейса — такие же с пометкой `showcase`.
+
 Для Windows: `godot --headless --path . --export-release Windows build/windows/expedition-seven.exe`
 
 ## Пересборка картинок
-Для игры не нужна: готовые картинки уже в `art`. Понадобится для новых гор и героев. Одной команды пока нет, шаги разделены:
+Для игры не нужна: готовые картинки уже в `art`. Землю, лес и предметы главы собирает одна команда, она описана в [данных](data/README.md). Для новых крупных гор и героев одной команды пока нет, шаги разделены:
 
 1. `tools/painter` на C++ рисует горы, землю и предметы. `run.sh` собирает и запускает `mount`, `ground`, `props` для карты. Крупные рисунки раскрытия (`mount_vista`, `props_vista`, `field near`, `field vale`) собираются теми же ключами `g++` вручную.
 2. `node tools/heroes/render.js <папка>` рисует листы героев, нужен Playwright с Chromium.
