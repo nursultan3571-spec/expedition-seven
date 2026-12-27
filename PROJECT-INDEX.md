@@ -38,14 +38,17 @@
 | Имена, подклассы, характеры, реплики героев | `data/heroes/heroes.json` | Порядок записей влияет на генератор | Данные главы, сверка |
 | Состав, припасы, голод, усталость, найм, преемник | `scripts/party/party.gd`, `hero.gd` | Встречи, лагерь, бой | Случаи, сверка |
 | Временный бой и оценка опасности | `scripts/battle/battle.gd`, `battle_unit.gd`, `battle_forecast.gd`, враги в `data/battle/foes.json` | Отчёт `battle_report.gd` | Сверка, случаи |
-| Как бой выглядит | `scripts/battle/battle_stage.gd` | Читает `Battle.events` | Снимок главы, `fight=6` |
+| Как бой выглядит | `scripts/battle/battle_stage.gd`, фон — [картина](godot/scripts/scenery/README.md) | Читает `Battle.events` | Снимок главы, `fight=6` |
+| Рисунок встречи, привала, фон боя | `data/scenery/grounds.json`, `props.json`, `scripts/scenery/scenery.gd`, привал — `scripts/camp/camp_picture.gd` | `ground` и `props` сцены | Данные главы, снимок главы `scene=`, `camp`, `hour=22` |
+| Белый Старец в походе | `scripts/journey/journey_vista.gd`, место — `vistas` в `data/regions/chapter_one.json` | Полёт `vista_show.gd`, пейзаж `vista_gaze.gd` общие с шоукейсом | `tests/chapter_vista.gd`, снимок главы `vista=gaze,17` |
+| Образцы рисунков для просмотра | `scripts/samples/samples.gd` → `SHOWN` | Временная сцена, поход о ней не знает | Кнопка на заставке |
 | Лечение, разговоры, сон, особые вечера | `scripts/camp/camp.gd`, `data/camp/evenings.json` | Карточки привала | Карточки, сверка |
 | Летопись, отметки о решениях | `scripts/chronicle/chronicle.gd`, вид — `scripts/cards/chronicle_cards.gd` | Отметки читают встречи и лагерь | Карточки |
 | Записи и загрузка | `scripts/saves/save_store.gd`, состав записи — `journey_state.gd` → `save`, `from` | Номер `FORMAT` | Поход, `-- map x1`, случаи |
 | Текст и кнопки любой карточки | [Таблица карточек](godot/scripts/cards/README.md) | Проверки нажимают кнопки по подписи | Карточки, снимок главы `card=` |
 | Часы, припасы, верхние кнопки, реплики на экране | `scripts/journey/journey_hud.gd` → `refresh` | Читает `Session` | Снимок главы, широкий и узкий экран |
 | Выбор дороги на карте | `scripts/journey/road_signs.gd` | Касания приходят из `map_camera.gd` | Снимок главы `f:e0:pick=e1a` |
-| Камера похода, следы спутников, встречный, лагерь на карте | `scripts/journey/journey.gd` → `_camera`, `_behind`, `_meet`, `_sync_camp` | Место для лагеря ищет `region.gd` → `free_spot` | Поход, `-- map x1` |
+| Камера похода, следы спутников, встречный, лагерь на карте | `scripts/journey/journey.gd` → `_camera`, `behind`, `_meet`, `_sync_camp` | Место для лагеря ищет `region.gd` → `free_spot` | Поход, `-- map x1` |
 | Подключить новую игровую систему | Своя папка в `scripts`, объект внутри `JourneyState`, место — дорога и доля пути, а не координаты | Состояние не знает о картинке, система сама умеет `save` и `restore` | Поход |
 
 ### Общие модули карты
@@ -66,7 +69,7 @@
 |---|---|---|---|
 | Ход отряда, остановка, конец пути | `scripts/main.gd` → `advance`, `_advance_map`, `toggle_go` | Время суток, туман войны | Путь |
 | Камера карты: масштаб, следование, края | `scripts/map_camera.gd`, цель камеры в `scripts/main.gd` → `_camera` | Нырок к отряду начинается с этой камеры | F5: приблизить, отдалить, утащить карту к краю |
-| Переход с карты к раскрытию и обратно | `scripts/main.gd` → `_dive_camera`, `_enter_gaze`, `_leave_gaze`; начало движения в `scripts/vista_gaze.gd` → `show_at` | Первый кадр сцены должен совпасть с последним кадром карты | Кнопка «К Белому Старцу» |
+| Переход с карты к раскрытию и обратно | `scripts/vista_show.gd` → `_fly`, скорость на стыке — `VistaGaze.SWAP_SPEED`, ключи камеры в данных | Общий для главы и шоукейса. Первый кадр сцены должен совпасть с последним кадром карты | `tests/vista_flight.gd`, путь, кнопка «К Белому Старцу» |
 | Раскрытие взглядом вверх | `scripts/vista_gaze.gd`, ключи камеры и краски в данных: `vistas` → `elder` | Титр в `scripts/hud.gd`, тема в `scripts/sound_scape.gd` | Снимок `gaze:17` |
 | Пейзаж сбоку | `scripts/vista_side.gd`, слои в данных: `vistas` → `gorge` | Туманная завеса `veil` в `scripts/main.gd` | Снимок `side:9` |
 | Туман войны: дальность, скорость, что закрывает обзор | `scripts/war_fog.gd` → `look`, `_cast`, `_step_rows` | Высоты гор и `elevation` в данных | Путь, снимок `walk:900` |
@@ -94,7 +97,8 @@
 | Заменить рисунок горы | Одинаковые имя и размер в `art/region_01/map` (краска) и `sketch` (чернила) | Размеры в `data/regions/region_01_art.json` | Данные, снимок |
 | Нарисовать новые горы программой | `tools/painter`, упаковка `tools/pack_art.py`, исходники `tools/source` | [Пересборка картинок](godot/README.md#пересборка-картинок) | Снимок |
 | Листы героев шоукейса | `tools/heroes/render.js` → `art/heroes` | 12 кадров в строке, 4 строки | Снимок |
-| Фигурки подклассов и врагов в главе | `tools/heroes/looks.js` и `pack_looks.py` → `art/looks`, `art/foes` | Кадры читает `scripts/look_sheet.gd`, имя листа даёт `Hero.look()` | Данные главы, снимок главы |
+| Фигурки подклассов, врагов и встречных в главе | `tools/heroes/looks.js` (вид — `figure.js`, `foe.js`, `folk.js`, спина — `back.js`) и `pack_looks.py` → `art/looks`, `art/backs`, `art/foes`, `art/folk` | Кадры читает `scripts/look_sheet.gd`, имя листа даёт `Hero.look()` | Данные главы, снимок главы |
+| Земля, дали, повозки, шатры для картин | `tools/painter/scene_land.cpp`, `scene_props.cpp`, затем `python3 tools/painter/pack_scenes.py [имя]` → `art/scenery` | Имена в `data/scenery` | Данные главы, снимок главы |
 | Сборка для браузера и Windows | `export_presets.cfg`, `web/shell.html`, `tools/build_web.py` | [Команды](godot/README.md#сборка) | Полный экспорт |
 
 `chapter_one_scatter.json` весит 280 КБ, его пишет программа, открывать не нужно. `chapter_one_events.json` весит 87 КБ, ищи сцену по имени. `tests/data/demo_trips.json` — записи для сверки, руками не править. `region_01_pass.json` весит 60 КБ, из них 43 КБ занимает одна строка `trees`. Ищи нужный раздел по ключу и не открывай файл целиком. Регион в файлах назван `region_01`, но это регион [А](docs/wiki/A/README.md), а не 01 «Песчаный край».

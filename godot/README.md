@@ -29,7 +29,10 @@
 | `scripts/cards` | Карточки и кнопки, [описание](scripts/cards/README.md) |
 | `scripts/camp`, `chronicle`, `saves` | Привал, Летопись, записи: по одному файлу |
 | `scripts/dice.gd`, `words.gd` | Случайность с зерном, числа и время по-русски |
-| `art/looks`, `art/foes` | Фигурки 13 подклассов и 11 врагов из HTML-демки. Временные до этапа «Красота» |
+| `scripts/scenery` | Картины встреч, привала и боя, [описание](scripts/scenery/README.md) |
+| `scripts/samples` | Образцы рисунков без прохождения, временная сцена `scenes/samples.tscn` |
+| `art/looks`, `art/backs`, `art/foes`, `art/folk` | Фигурки 13 подклассов, они же со спины, 11 врагов и встречные: перо и акварель |
+| `art/scenery` | Земля, дали и предметы для картин |
 | `art/chapter_one` | Рисунки главы. Горы и часть предметов общие с `region_01` |
 | `tools/regions` | Сборка большого края из данных одной командой |
 | `art/region_01/map` | Рисунки карты в краске |
@@ -41,7 +44,8 @@
 | `scripts/war_fog.gd` | Туман войны: что открыто и что видно сейчас |
 | `scripts/daylight.gd` | Свет по часам |
 | `scripts/vista_side.gd` | Пейзаж сбоку |
-| `scripts/vista_gaze.gd` | Раскрытие взглядом вверх |
+| `scripts/vista_gaze.gd` | Раскрытие взглядом вверх: сам пейзаж |
+| `scripts/vista_show.gd` | Полёт камеры с карты к пейзажу и обратно, общий для главы и шоукейса |
 | `scripts/map_camera.gd`, `road_path.gd`, `screen_quality.gd`, `ui_look.gd`, `quad_mesh_2d.gd` | Общие части обеих сцен: камера, дорога, чёткость, вид кнопок, лес одной сеткой |
 | `scripts/main.gd` | Шоукейс: ход пробы и переходы между видами |
 | `scripts/hud.gd` | Кнопки и титры шоукейса |
@@ -58,7 +62,9 @@
 4. Всё в сцене нарисовано: плоские листы стоят на разном расстоянии, объём создаёт перспектива.
 5. После возврата гора и стан остаются раскрашенными на карте (`reveal`).
 
-Вокруг места раскрытия на карте не должно быть деревьев и камней, иначе подмена станет заметна. Поле `clear` читал только скрипт подготовки данных, сама игра ничего не убирает: уберите лишнее из `trees` и `massifs` вручную.
+Подмена происходит на ходу: камера карты заканчивает спуск с той скоростью, с которой начинает камера пейзажа (`VistaGaze.SWAP_SPEED`). Это проверяет `tests/vista_flight.gd`.
+
+Вокруг места раскрытия на карте не должно быть деревьев и камней, иначе подмена станет заметна. В главе их убирает поле `clear`, в файле шоукейса лишнее убирают из `trees` и `massifs` вручную.
 
 ## Проверки
 Глава:
@@ -69,6 +75,8 @@ godot --headless --path . -s tests/chapter_cases.gd            # караван,
 godot --headless --path . -s tests/play_cards.gd -- 12 1       # 12 походов кнопками карточек без карты
 godot --headless --path . -s tests/chapter_walk.gd -- rules    # все маршруты и правила пути
 godot --headless --path . -s tests/chapter_walk.gd -- map x1   # вся игра на карте до выхода x1, так же x2
+godot --headless --path . -s tests/chapter_vista.gd             # Белый Старец в главе: один раз, часы стоят, загрузка; -- 0, 1, 2 — по третям
+godot --headless --path . -s tests/vista_flight.gd              # камера летит к месту без остановки
 godot --headless --path . -s tests/bench.gd -- chapter         # время расчётов на кадр
 godot --path . -s tests/shoot_chapter.gd -- папка 1280x760 f:e0:pick=e1a n:e3a:at=.5:hour=22:camp b:e3a:heroes=3:fight=6   # снимки
 ```
@@ -105,7 +113,8 @@ godot --headless --path . --export-release "Web showcase" && python3 tools/build
 2. `node tools/heroes/render.js <папка>` рисует листы героев, нужен Playwright с Chromium.
 3. `python3 tools/pack_art.py tools/source <out рисовальщика> <папка героев>` раскладывает всё в `art`, нужны numpy и Pillow.
 4. `python3 tools/make_audio.py <временная папка>` собирает музыку и ветер, `tools/make_sounds.py` — костёр, гул боя и короткие звуки. Нужны numpy и ffmpeg.
-5. `node tools/heroes/looks.js <папка>`, затем `python3 tools/heroes/pack_looks.py <папка>` — фигурки подклассов и врагов.
+5. `node tools/heroes/looks.js <папка>`, затем `python3 tools/heroes/pack_looks.py <папка>` — фигурки подклассов и врагов, лицом и со спины.
+6. `python3 tools/painter/pack_scenes.py [имя]` — земля, дали и предметы для картин. Нужны g++, numpy и Pillow.
 
 `tools/make_region_01.py` один раз перевёл данные из HTML-пробы. Повторный запуск сотрёт ручные правки файла региона, поэтому правьте сам файл.
 
