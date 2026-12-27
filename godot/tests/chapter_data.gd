@@ -50,9 +50,7 @@ func _check(id: String) -> void:
 				_need(trip.roads[e].has("kind") and trip.roads[e].has("see"), "у дороги %s есть приметы для выбора" % e)
 		if p["type"] == "stop":
 			_need(p.has("text"), "описание места %s" % k)
-	for h: Dictionary in trip.data["party"]:
-		_need(ResourceLoader.exists("res://art/heroes/%s.webp" % h["sprite"]), "лист героя %s" % h["name"])
-		_need(trip.data["party_whispers"].has(h["trait"]), "реплика характера %s" % h["trait"])
+	_people(trip)
 	for t: String in ["land", "fields", "tile", "atlas"]:
 		_need(ResourceLoader.exists(r.tex_path("map", t)), "картинка %s" % t)
 	for m: Dictionary in r.data["massifs"]:
@@ -71,3 +69,23 @@ func _check(id: String) -> void:
 	if not tight.is_empty():
 		print("  тесно для лагеря: ", ", ".join(tight))
 	print(trip.data["title"], ": мест ", trip.places.size(), ", дорог ", trip.roads.size(), ", гор и холмов ", r.data["massifs"].size(), ", деревьев ", r.trees.size() / 4, ", шаг %.1f–%.1f px/с" % [slow, quick])
+
+
+## Герои, встречи и бои: у каждой ссылки есть то, на что она указывает.
+func _people(trip: JourneyData) -> void:
+	for s: int in 300:
+		for h: Hero in HeroBook.starters(s):
+			_need(ResourceLoader.exists(LookSheet.hero_path(h)), "фигурка %s" % h.look())
+	var foes: Dictionary = Battle.data()["foes"]
+	for k: String in foes:
+		_need(ResourceLoader.exists(LookSheet.foe_path(foes[k]["art"])), "рисунок врага %s" % k)
+	var all: Encounters = Encounters.new(trip.data["id"])
+	for id: String in all.scenes:
+		var e: Dictionary = all.scenes[id]
+		_need(e.has("title") and not (e["options"] as Array).is_empty(), "у сцены %s есть заголовок и решения" % id)
+		_need(not e.has("fight") or Battle.data()["groups"].has(e["fight"]), "отряд врагов сцены %s" % id)
+	for k: String in (all.rules["slots"] as Dictionary).keys() + (all.rules["fights"] as Dictionary).keys():
+		_need(trip.roads.has(k), "встречи назначены существующей дороге: %s" % k)
+	for k: String in all.rules["fights"]:
+		_need(all.scenes.has(all.rules["fights"][k]), "сцена боя на дороге %s" % k)
+	print("  сцен ", all.scenes.size(), ", врагов ", foes.size())

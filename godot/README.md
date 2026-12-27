@@ -1,13 +1,13 @@
 # Expedition Seven: путешествие в Godot
 
-Первая глава от Северной Палаты Дорог до границы края и шоукейс «Ветреный перевал»: движок 4.8, renderer Compatibility, GDScript с типами. [Состояние и ограничения](../docs/GODOT-STATUS.md) · [Где что менять](../PROJECT-INDEX.md#карта-модулей)
+Первая глава целиком, от Северной Палаты Дорог до границы края, и шоукейс «Ветреный перевал»: движок 4.8, renderer Compatibility, GDScript с типами. [Состояние и ограничения](../docs/GODOT-STATUS.md) · [Где что менять](../PROJECT-INDEX.md#карта-модулей)
 
 ## Запуск
 1. Откройте Godot 4.8 (обычную версию, не .NET), нажмите «Импорт» и выберите `project.godot`.
 2. Первое открытие занимает около минуты: движок готовит картинки.
 3. F5 запускает главу. Для шоукейса откройте `scenes/main.tscn` и нажмите F6.
 
-В обеих сценах карту можно перетаскивать, колесо и щипок меняют масштаб. В главе ×1, ×3 и ×10 задают темп дороги, на развилке дорога выбирается в карточке или касанием на карте. В шоукейсе пробел останавливает отряд, касание во время пейзажа возвращает к карте.
+В обеих сценах карту можно перетаскивать, колесо и щипок меняют масштаб. В главе ×1, ×3 и ×10 задают темп дороги, на развилке дорога выбирается в карточке или касанием на карте. С клавиатуры цифры нажимают кнопки карточки по порядку. Поход записывается сам после каждого решения. В шоукейсе пробел останавливает отряд, касание во время пейзажа возвращает к карте.
 
 ## Три уровня показа в шоукейсе
 | Уровень | Когда | В данных |
@@ -21,8 +21,15 @@
 ## Файлы
 | Папка | Что внутри |
 |---|---|
-| `data` | Края и поход главы, [описание форматов](data/README.md) |
-| `scripts/journey` | Поход по главе, [описание модуля](scripts/journey/README.md) |
+| `data` | Края, поход, герои, встречи, враги, [описание форматов](data/README.md) |
+| `scripts/journey` | Поход и сцена главы, [описание модуля](scripts/journey/README.md) |
+| `scripts/party` | Герои и отряд, [описание](scripts/party/README.md) |
+| `scripts/encounters` | Встречи, [описание](scripts/encounters/README.md) |
+| `scripts/battle` | Временный автобой, [описание](scripts/battle/README.md) |
+| `scripts/cards` | Карточки и кнопки, [описание](scripts/cards/README.md) |
+| `scripts/camp`, `chronicle`, `saves` | Привал, Летопись, записи: по одному файлу |
+| `scripts/dice.gd`, `words.gd` | Случайность с зерном, числа и время по-русски |
+| `art/looks`, `art/foes` | Фигурки 13 подклассов и 11 врагов из HTML-демки. Временные до этапа «Красота» |
 | `art/chapter_one` | Рисунки главы. Горы и часть предметов общие с `region_01` |
 | `tools/regions` | Сборка большого края из данных одной командой |
 | `art/region_01/map` | Рисунки карты в краске |
@@ -38,9 +45,9 @@
 | `scripts/map_camera.gd`, `road_path.gd`, `screen_quality.gd`, `ui_look.gd`, `quad_mesh_2d.gd` | Общие части обеих сцен: камера, дорога, чёткость, вид кнопок, лес одной сеткой |
 | `scripts/main.gd` | Шоукейс: ход пробы и переходы между видами |
 | `scripts/hud.gd` | Кнопки и титры шоукейса |
-| `scripts/sound_scape.gd` | Музыка и ветер |
+| `scripts/sound_scape.gd` | Музыка, ветер, костёр, бой и короткие звуки |
 | `shaders/ink.gdshaderinc` | Пергамент, растекание краски, бледнеющая память, свет |
-| `tools` | Рисовальщик гор, листы героев, музыка, сборка для браузера. В игру не входит |
+| `tools` | Рисовальщик гор, листы героев, музыка и звуки, запись походов демки, сборка для браузера. В игру не входит |
 | `tools/source` | Исходные рисунки в краске и чернилах и данные HTML-пробы |
 | `tests` | Проверки |
 
@@ -57,11 +64,18 @@
 Глава:
 ```
 godot --headless --path . -s tests/chapter_data.gd             # карта и поход согласованы, рисунки на месте
-godot --headless --path . -s tests/chapter_walk.gd -- rules    # все маршруты и правила, около секунды
-godot --headless --path . -s tests/chapter_walk.gd -- map      # сцена целиком, оба выхода, около 10 секунд
+godot --headless --path . -s tests/demo_trips.gd               # те же решения, что в HTML-демке, дают тот же поход
+godot --headless --path . -s tests/chapter_cases.gd            # караван, четвёртый в отряд, одиночка, преемник, гибель, загрузка
+godot --headless --path . -s tests/play_cards.gd -- 12 1       # 12 походов кнопками карточек без карты
+godot --headless --path . -s tests/chapter_walk.gd -- rules    # все маршруты и правила пути
+godot --headless --path . -s tests/chapter_walk.gd -- map x1   # вся игра на карте до выхода x1, так же x2
 godot --headless --path . -s tests/bench.gd -- chapter         # время расчётов на кадр
-godot --path . -s tests/shoot_chapter.gd -- папка 1280x760 f:e0:pick=e1a n:e3a:at=.5:hour=22:camp w:e5m:wide   # снимки
+godot --path . -s tests/shoot_chapter.gd -- папка 1280x760 f:e0:pick=e1a n:e3a:at=.5:hour=22:camp b:e3a:heroes=3:fight=6   # снимки
 ```
+Каждая занимает от секунды до четверти минуты, их можно запускать одновременно. Параметры снимков описаны в начале `shoot_chapter.gd`.
+
+Записи для сверки лежат в `tests/data/demo_trips.json`. Больше походов: `node tools/demo/record_trips.js 100 походы.json 500`, затем `tests/demo_trips.gd -- походы.json`. Нужен Playwright с Chromium.
+
 Шоукейс:
 ```
 godot --headless --path . -s tests/region_check.gd     # файл нода без ошибок
@@ -90,7 +104,8 @@ godot --headless --path . --export-release "Web showcase" && python3 tools/build
 1. `tools/painter` на C++ рисует горы, землю и предметы. `run.sh` собирает и запускает `mount`, `ground`, `props` для карты. Крупные рисунки раскрытия (`mount_vista`, `props_vista`, `field near`, `field vale`) собираются теми же ключами `g++` вручную.
 2. `node tools/heroes/render.js <папка>` рисует листы героев, нужен Playwright с Chromium.
 3. `python3 tools/pack_art.py tools/source <out рисовальщика> <папка героев>` раскладывает всё в `art`, нужны numpy и Pillow.
-4. `python3 tools/make_audio.py <временная папка>` собирает музыку и ветер, нужны numpy и ffmpeg.
+4. `python3 tools/make_audio.py <временная папка>` собирает музыку и ветер, `tools/make_sounds.py` — костёр, гул боя и короткие звуки. Нужны numpy и ffmpeg.
+5. `node tools/heroes/looks.js <папка>`, затем `python3 tools/heroes/pack_looks.py <папка>` — фигурки подклассов и врагов.
 
 `tools/make_region_01.py` один раз перевёл данные из HTML-пробы. Повторный запуск сотрёт ручные правки файла региона, поэтому правьте сам файл.
 

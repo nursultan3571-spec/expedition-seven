@@ -72,6 +72,28 @@ func setup(region: Region, parent: Node) -> void:
 func clear() -> void:
 	opened.fill(0.0)
 	seen.fill(0.0)
+	_bytes.fill(0)
+
+
+## Что открыто, одной строкой для записи похода.
+func pack() -> String:
+	var b: PackedByteArray = []
+	b.resize(w * h)
+	for k: int in w * h:
+		b[k] = _bytes[k * 2]
+	return Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_DEFLATE))
+
+
+## Открыть то же, что в записи. false, если запись не от этого края.
+func unpack(text: String) -> bool:
+	var b: PackedByteArray = Marshalls.base64_to_raw(text).decompress(w * h, FileAccess.COMPRESSION_DEFLATE) if text != "" else PackedByteArray()
+	if b.size() != w * h:
+		return false
+	for k: int in w * h:
+		opened[k] = b[k] / 255.0
+		_bytes[k * 2] = b[k]
+	_upload()
+	return true
 
 
 ## Начать новый обзор из точки. night — 0 днём, 1 ночью.

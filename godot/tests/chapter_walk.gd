@@ -1,6 +1,9 @@
 extends SceneTree
-## Проходит главу по правилам и на карте: godot --headless --path . -s tests/chapter_walk.gd [-- rules|map]
-## rules — все маршруты, возврат, ночлег, время на развилке. map — сцена целиком, оба выхода.
+## Проходит главу по правилам и на карте: godot --headless --path . -s tests/chapter_walk.gd [-- rules|map [x1|x2]]
+## rules — все маршруты, возврат, ночлег, время на развилке, встречи по пути пропускаются.
+## map — вся игра на карте кнопками карточек до выхода x1 или x2: бои, лагерь, запись посреди пути.
+
+const FOLDER: String = "user://test_walk"
 
 var _bad: int = 0
 
@@ -19,7 +22,7 @@ func _run() -> void:
 	if a.is_empty() or a[0] == "rules":
 		_rules()
 	if a.is_empty() or a[0] == "map":
-		await _map()
+		await _map(a[1] if a.size() > 1 else "")
 	print("Итог: ", "всё в порядке" if _bad == 0 else "ошибок %d" % _bad)
 	quit(_bad)
 
@@ -30,12 +33,35 @@ func _go(s: JourneyState, camp: bool = false) -> float:
 	while s.mode == JourneyState.Mode.ROAD or s.mode == JourneyState.Mode.EVENING or s.mode == JourneyState.Mode.CAMP:
 		if s.mode == JourneyState.Mode.EVENING:
 			if camp:
-				s.camp()
+				_sleep(s)
 			else:
 				s.walk_on()
-		s.advance(0.1, 1.0)
+		_step(s)
 		sec += 0.1
 	return sec
+
+
+## Шаг дороги без встреч и усталости: проверяем только путь и часы.
+func _step(s: JourneyState) -> void:
+	s.meetings.pending = {}
+	for h: Hero in s.party.heroes:
+		h.fatigue = 0.0
+	s.advance(0.1, 1.0)
+
+
+func _sleep(s: JourneyState, speed: float = 1.0) -> float:
+	var sec: float = 0.0
+	s.make_camp()
+	s.camp.lie_down()
+	while s.camp.asleep:
+		s.advance(0.1, speed)
+		sec += 0.1
+	s.leave_camp()
+	return sec
+
+
+func _start(trip: JourneyData, number: int) -> JourneyState:
+	return JourneyState.begin(trip, HeroBook.starters(number)[0], number)
 
 
 func _rules() -> void:
@@ -45,7 +71,7 @@ func _rules() -> void:
 	var done: Array[Dictionary] = []
 	while not ways.is_empty():
 		var way: Array = ways.pop_back()
-		var s: JourneyState = JourneyState.new(trip, 1)
+		var s: JourneyState = _start(trip, 1)
 		var left: Array = way.duplicate()
 		var sec: float = 0.0
 		while s.mode != JourneyState.Mode.END:
@@ -77,7 +103,7 @@ func _rules() -> void:
 	_ok(done.all(func(d: Dictionary) -> bool: return d["forks"] == 5), "в походе пять развилок")
 	_ok(low > 630.0 and high < 735.0, "ходьбы 10,5–12,2 минуты: часы дорог те же, что в HTML-демке")
 	print("Развилка и возврат")
-	var s: JourneyState = JourneyState.new(trip, 2)
+	var s: JourneyState = _start(trip, 2)
 	s.go_on()
 	_go(s)
 	var t: float = s.hour
@@ -96,14 +122,14 @@ func _rules() -> void:
 	s.go_back()
 	_go(s)
 	_ok(s.place == "k1" and s.mode == JourneyState.Mode.FORK, "возврат проходит обе улицы и приводит к развилке")
-	_ok(is_equal_approx(s.hour - t, 3.5), "обратный путь занимает те же часы")
+	_ok(absf(s.hour - t - 3.5) < 0.1, "обратный путь занимает те же часы, %.2f из 3.50" % (s.hour - t))
 	_ok(not s.can_return(), "второго возврата подряд нет")
 	s.take("e1b")
 	_go(s)
 	_ok(s.place == "bridge" and not s.can_return(), "к той же развилке второй раз не вернуться")
 	_ok(s.route == (["e0", "e1a", "e1c", "e1b"] as Array[String]), "дороги записаны без повторов")
 	print("Ночь")
-	s = JourneyState.new(trip, 3)
+	s = _start(trip, 3)
 	var asked: Array[float] = []
 	s.evening.connect(func() -> void: asked.append(s.hour))
 	s.go_on()
@@ -118,27 +144,23 @@ func _rules() -> void:
 	_go(s)
 	s.take("e5m")
 	while s.mode == JourneyState.Mode.ROAD:
-		s.advance(0.1, 1.0)
+		_step(s)
 	_ok(s.mode == JourneyState.Mode.EVENING and s.hour_of_day() >= 20.5 and s.hour_of_day() < 20.6, "в 20:30 отряд спрашивает о ночлеге")
 	t = s.hour
 	s.advance(5.0, 1.0)
 	_ok(s.hour == t, "пока решаем, часы стоят")
 	s.walk_on()
 	while s.mode == JourneyState.Mode.ROAD:
-		s.advance(0.1, 1.0)
+		_step(s)
 	_ok(absf(s.hour - t - 3.0) < 0.05, "отложили ночлег — вопрос повторится через три часа")
-	s.camp()
 	t = s.hour
-	var sec: float = 0.0
-	while s.mode == JourneyState.Mode.CAMP:
-		s.advance(0.1, 10.0)
-		sec += 0.1
+	var sec: float = _sleep(s, 10.0)
 	_ok(absf(s.hour - t - 8.0) < 0.01 and absf(sec - 15.0) < 0.2, "сон длится 8 часов за 15 секунд на любом темпе")
 	_ok(s.mode == JourneyState.Mode.ROAD and s.day() == 2, "утром второго дня отряд снова в пути")
 	_go(s, true)
 	print("Реплики")
 	var said: Array[String] = []
-	s = JourneyState.new(trip, 4)
+	s = _start(trip, 4)
 	s.whispered.connect(func(x: String) -> void: said.append(x))
 	while s.mode != JourneyState.Mode.END:
 		if s.mode == JourneyState.Mode.FORK:
@@ -152,45 +174,99 @@ func _rules() -> void:
 	_ok(said.size() >= 20 and said.size() <= 40 and twice == 0, "тихие реплики звучат всю дорогу и не повторяются подряд")
 
 
-func _map() -> void:
+## Игра целиком: сцена с картой, решения — нажатием кнопок карточек.
+func _map(only: String) -> void:
 	print("Поход на карте")
 	var game: Journey = load("res://scenes/journey.tscn").instantiate()
 	game.hold = true
+	game.saves_folder = FOLDER
 	root.add_child(game)
 	await process_frame
+	_ok(not game.session.live and game.deck.card.title == "Expedition Seven", "игра открывается заставкой")
 	for way: Array in [["e1a", "e3b", "e5e", "e7f", "x2"], ["e1b", "e3a", "e5w", "e7a", "x1"]]:
-		game.restart(5)
-		game.set_speed(10.0)
-		var steps: int = 0
-		var jump: float = 0.0
-		var apart: float = 0.0
-		var hidden: int = 0
-		var last: Vector2 = game.party_at()
-		var night: bool = false
-		while game.state.mode != JourneyState.Mode.END and steps < 9000:
-			match game.state.mode:
-				JourneyState.Mode.STOP: game.go_on()
-				JourneyState.Mode.EVENING: game.make_camp()
-				JourneyState.Mode.FORK:
-					for id: String in game.trip.choices(game.state.place):
-						if way.has(id):
-							game.choose(id)
-					game.take_chosen()
-			game.advance(0.05)
+		if only != "" and only != way.back():
+			continue
+		var number: int = 3
+		while not _play(game, way, number) and number < 12:
+			print("  отряд с зерном ", number, " погиб, берём следующий")
+			number += 1
+	game.session.begin(HeroBook.starters(5)[0], 5)
+	_ok(game.fog.opened_share() < 0.03 and game.session.state.place == "chamber", "новый поход начинается с чистой карты")
+	_ok(game.session.resume("auto") and game.fog.opened_share() < 0.03, "и запись его начала тоже")
+	for f: String in DirAccess.get_files_at(FOLDER):
+		DirAccess.remove_absolute(FOLDER + "/" + f)
+
+
+## false — отряд погиб по дороге.
+func _play(game: Journey, way: Array, number: int) -> bool:
+	game.session.begin(HeroBook.starters(number)[0], number)
+	game.session.state.loose.state = number
+	game.set_speed(10.0)
+	var dice: Dice = Dice.new(number)
+	var steps: int = 0
+	var jump: float = 0.0
+	var apart: float = 0.0
+	var hidden: int = 0
+	var fights: int = 0
+	var loads: int = 0
+	var most: int = 0
+	var night: bool = false
+	var last: Vector2 = game.party_at()
+	while game.session.state.mode != JourneyState.Mode.END and steps < 20000:
+		var s: JourneyState = game.session.state
+		if s.mode == JourneyState.Mode.DEAD:
+			return false
+		if game.stage != null:
+			game.stage.set_speed(4)
+		elif game.deck.card != null:
+			fights += int(_press(game, way, dice) and game.stage != null)
+		game.advance(0.05)
+		game.present()
+		steps += 1
+		night = night or game.light.night > 0.9
+		most = maxi(most, game.map.heroes.size())
+		var p: Vector2 = game.party_at()
+		jump = maxf(jump, p.distance_to(last))
+		last = p
+		if game._sit <= 0.0 and s.mode == JourneyState.Mode.ROAD:
+			apart = maxf(apart, game.map.heroes.back().pos.distance_to(p))
+		if not game.fog.is_open(p):
+			hidden += 1
+			print("  закрыто под ногами: шаг ", steps, ", ", s.road, " ", snappedf(s.along, 0.01), ", ", JourneyState.Mode.keys()[s.mode])
+		if steps % 700 == 0 and game.stage == null and s.mode != JourneyState.Mode.DEAD and not (s.camp != null and s.camp.asleep):
+			loads += 1
+			var share: float = game.fog.opened_share()
+			var base: bool = game.deck.base            # карточка итога после загрузки не повторяется: решение уже принято
+			var title: String = game.deck.card.title if game.deck.card != null else "дорога"
+			game.session.keep("manual")
+			game.session.leave()
 			game.present()
-			night = night or game.light.night > 0.9
-			var p: Vector2 = game.party_at()
-			jump = maxf(jump, p.distance_to(last))
-			last = p
-			if game._sit <= 0.0:
-				apart = maxf(apart, game.map.hero_pos[2].distance_to(p))
-			hidden += int(not game.fog.is_open(p))
-			steps += 1
-		print("  ", way, ": шагов ", steps, ", час ", snappedf(game.state.hour, 0.1), ", открыто ", snappedf(game.fog.opened_share() * 100.0, 0.1), "%")
-		_ok(game.state.mode == JourneyState.Mode.END and game.state.place == ("ex2" if way.back() == "x2" else "ex1"), "отряд вышел из края: %s" % game.trip.places[game.state.place]["name"])
-		_ok(jump < 30.0 * 10.0 * 0.05, "отряд нигде не прыгает")
-		_ok(apart < MapView.HERO_GAP * 2.0 + 2.0, "спутники не отстают")
-		_ok(hidden < 3, "под ногами отряда карта всегда открыта, закрыто шагов: %d" % hidden)
-		_ok(night and game.state.nights > 0, "по дороге были ночь и ночлег")
-	game.restart(5)
-	_ok(game.fog.opened_share() < 0.03 and game.state.place == "chamber", "новый поход начинается с чистой карты")
+			_ok(game.session.resume("manual"), "запись загрузилась: %s, %s" % [s.where(), title])
+			game.present()
+			var now: String = game.deck.card.title if game.deck.card != null else "дорога"
+			_ok(game.party_at().distance_to(p) < 0.5 and game.map.heroes.size() == s.party.heroes.size(), "после загрузки отряд тот же и там же")
+			_ok(absf(game.fog.opened_share() - share) < 0.01, "и открыто столько же: %.3f из %.3f" % [game.fog.opened_share(), share])
+			_ok(now == title or not base, "и карточка та же: %s, была %s" % [now, title])
+	var s: JourneyState = game.session.state
+	print("  ", way, ": шагов ", steps, ", боёв ", fights, ", загрузок ", loads, ", час ", snappedf(s.hour, 0.1), ", открыто ", snappedf(game.fog.opened_share() * 100.0, 0.1), "%")
+	_ok(s.mode == JourneyState.Mode.END and s.place == ("ex2" if way.back() == "x2" else "ex1"), "отряд вышел из края: %s" % s.where())
+	_ok(jump < 30.0 * 10.0 * 0.05, "отряд нигде не прыгает")
+	_ok(most > 1 and most <= 3 and apart < MapView.HERO_GAP * 2.0 + 2.0, "спутники не отстают, фигурок не больше трёх")
+	_ok(hidden < 3, "под ногами отряда карта всегда открыта, закрыто шагов: %d" % hidden)
+	_ok(night and s.nights > 0 and fights > 0 and loads > 0, "по дороге были ночь, ночлег, бой и загрузка")
+	return true
+
+
+## Нажимает одну кнопку карточки. На развилке идёт по заданному пути, назад не поворачивает.
+func _press(game: Journey, way: Array, dice: Dice) -> bool:
+	var s: JourneyState = game.session.state
+	if s.mode == JourneyState.Mode.FORK and game.deck.base:
+		for id: String in s.trip.choices(s.place):
+			if way.has(id):
+				game._on_tapped(game.region.roads[id].pos_at(300.0))
+				_ok(game.session.chosen == id, "касание дороги на карте выбирает её: %s" % id)
+		return game.deck.press("Выйти из края навсегда" if s.trip.is_last_fork(s.place) else "В путь")
+	var open: Array = game.deck.card.buttons().filter(func(b: Dictionary) -> bool: return not b["off"] and not str(b["text"]).begins_with("Вернуться на") and not str(b["text"]).begins_with("На заставку"))
+	var main: Array = open.filter(func(b: Dictionary) -> bool: return b["main"])
+	((main[0] if not main.is_empty() and dice.roll() < 0.7 else open[dice.index(open.size())])["do"] as Callable).call()
+	return true

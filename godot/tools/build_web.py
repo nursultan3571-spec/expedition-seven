@@ -34,4 +34,7 @@ one = re.sub(r'<script src="index\.js"></script>', lambda m: '<script>\n' + js.r
 one = re.sub(r'<link[^>]*(icon)[^>]*>', '', one)
 open(ONE, 'w', encoding='utf8').write(one)
 for d in (W, P): print(d.replace(ROOT, ''), {f: f'{os.path.getsize(d + f) / 1048576:.2f} МБ' for f in sorted(os.listdir(d))})
+used = {p for t in table.values() for p in t['parts']}
+old = sorted(f for f in os.listdir(P) if re.fullmatch(r'(engine|game)-\d+\.js', f) and f not in used)
+if old: print('остались от прошлой сборки и не нужны:', ', '.join(old))
 print('один файл', ONE.replace(ROOT, ''), f'{os.path.getsize(ONE) / 1048576:.1f} МБ')

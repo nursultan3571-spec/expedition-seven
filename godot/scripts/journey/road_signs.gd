@@ -1,16 +1,21 @@
 class_name RoadSigns
 extends Node2D
-## Знаки на развилке: имена дорог у их начала и золотой след вдоль выбранной.
+## Знаки на развилке: имена дорог у их начала и золотой след вдоль выбранной. На обзоре края — пройденный путь.
 
 const SHOW: float = 900.0        # какой кусок дороги отмечаем
 const SIGN_AT: float = 330.0
+const FONT: float = 64.0         # буквы нарисованы крупно и уменьшены, чтобы не мылились при приближении
+const SMALLEST: float = 15.0     # мельче на экране имя дороги не бывает
 const REACH: float = 70.0        # насколько близко к дороге нужно коснуться
 
 var _region: Region
 var _roads: Array = []
 var _labels: Dictionary[String, Label] = {}
-var _home: Dictionary[String, Vector2] = {}
+var _home: Dictionary[String, Vector2] = {}      # точка дороги, у которой стоит имя
+var _side: Dictionary[String, float] = {}        # имя слева, справа или над дорогой
+var _k: float = 0.5
 var _line: Line2D
+var _route: Array[Line2D] = []
 var _chosen: String = ""
 var _t: float = 0.0
 
@@ -40,28 +45,45 @@ func show_fork(place: Vector2, roads: Array, names: Dictionary) -> void:
 		var l: Label = Label.new()
 		l.text = names[id]
 		l.add_theme_font_override("font", load(UiLook.TITLE_FONT))
-		l.add_theme_font_size_override("font_size", 64)
+		l.add_theme_font_size_override("font_size", int(FONT))
 		l.add_theme_color_override("font_color", UiLook.INK)
 		l.add_theme_color_override("font_outline_color", Color(UiLook.PAPER, 0.92))
 		l.add_theme_constant_override("outline_size", 18)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		l.scale = Vector2(0.5, 0.5)
 		add_child(l)
 		l.size = l.get_minimum_size()
-		var side: float = signf(at.x - place.x) if absf(at.x - place.x) > 60.0 else 0.0
-		l.position = at + Vector2((side - 1.0) * l.size.x * 0.25 + side * 26.0, -l.size.y * 0.25 - (0.0 if side != 0.0 else 34.0))
+		_side[id] = signf(at.x - place.x) if absf(at.x - place.x) > 60.0 else 0.0
 		_labels[id] = l
-		_home[id] = l.position
+		_home[id] = at
 	choose("")
 
 
 func clear() -> void:
+	show_route([])
 	for l: Label in _labels.values():
 		l.queue_free()
 	_labels.clear()
 	_roads = []
 	_chosen = ""
 	visible = false
+
+
+## Пройденные дороги линией по карте. Пустой список убирает линию.
+func show_route(roads: Array) -> void:
+	for l: Line2D in _route:
+		l.queue_free()
+	_route.clear()
+	for id: String in roads:
+		var l: Line2D = Line2D.new()
+		l.points = _region.roads[id].points
+		l.width = 26.0
+		l.default_color = Color(0.72, 0.20, 0.12, 0.85)
+		l.joint_mode = Line2D.LINE_JOINT_ROUND
+		l.begin_cap_mode = Line2D.LINE_CAP_ROUND
+		l.end_cap_mode = Line2D.LINE_CAP_ROUND
+		add_child(l)
+		_route.append(l)
+	visible = visible or not roads.is_empty()
 
 
 func choose(id: String) -> void:
@@ -78,12 +100,17 @@ func choose(id: String) -> void:
 		s += 14.0
 
 
-## На узком экране имя дороги не уходит за край кадра.
-func keep_in(frame: Rect2) -> void:
+## Имена дорог не мельчают на телефоне и не уходят за край кадра. dot — сколько точек карты в одной точке интерфейса.
+func keep_in(frame: Rect2, dot: float) -> void:
+	_k = maxf(0.5, SMALLEST * dot / FONT)
 	for id: String in _labels:
-		var room: float = frame.size.x - _labels[id].size.x * 0.5 - 20.0
-		_labels[id].position.x = clampf(_home[id].x, frame.position.x + 10.0, frame.position.x + 10.0 + maxf(0.0, room))
-		_labels[id].position.y = maxf(_home[id].y, frame.position.y)
+		var l: Label = _labels[id]
+		var side: float = _side[id]
+		var size: Vector2 = l.size * _k
+		var at: Vector2 = _home[id] + Vector2((side - 1.0) * size.x * 0.5 + side * 26.0, -size.y * 0.5 - (0.0 if side != 0.0 else size.y))
+		l.scale = Vector2.ONE * _k
+		l.position.x = clampf(at.x, frame.position.x + 10.0, frame.position.x + 10.0 + maxf(0.0, frame.size.x - size.x - 20.0))
+		l.position.y = maxf(at.y, frame.position.y)
 
 
 ## Дорога под касанием или пустая строка.
@@ -92,7 +119,7 @@ func road_at(p: Vector2) -> String:
 	var near: float = REACH
 	for id: String in _roads:
 		var d: float = _region.roads[id].distance_to(p, SHOW)
-		if Rect2(_labels[id].position, _labels[id].size * 0.5).grow(10.0).has_point(p):
+		if Rect2(_labels[id].position, _labels[id].size * _k).grow(10.0).has_point(p):
 			d = 0.0
 		if d < near:
 			near = d

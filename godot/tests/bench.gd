@@ -38,15 +38,29 @@ func _chapter() -> void:
 	var t: int = Time.get_ticks_msec()
 	var game: Journey = load("res://scenes/journey.tscn").instantiate()
 	game.hold = true
+	game.saves_folder = "user://test_bench"
 	root.add_child(game)
 	await process_frame
 	print("загрузка: ", Time.get_ticks_msec() - t, " мс")
+	game.session.begin(HeroBook.starters(3)[0], 3)
+	var state: JourneyState = game.session.state
 	for id: String in ["e0", "e1b", "e2", "e3a", "e4"]:
-		game.state._depart(id)
-		while game.state.mode == JourneyState.Mode.ROAD:
-			game.state.advance(1.0, 10.0)
-	game.state._ask_at = INF
-	game.state._depart("e5e")
+		state._depart(id)
+		_walk(state)
+	for i: int in 2:
+		state.party.hire(state.meetings._recruit(state), "Проверка")
+	t = Time.get_ticks_usec()
+	game.session.keep("auto")
+	print("запись: ", (Time.get_ticks_usec() - t) / 1000, " мс")
+	t = Time.get_ticks_usec()
+	game.session.resume("auto")
+	print("загрузка записи: ", (Time.get_ticks_usec() - t) / 1000, " мс")
+	state = game.session.state
+	state._ask_at = 1e9
+	state._tired_ask_at = 1e9
+	state._depart("e5e")
+	for k: int in 9:
+		state.meetings.passed["e5e:%d" % k] = 1
 	for speed: float in [1.0, 10.0]:
 		game.set_speed(speed)
 		for part: String in ["advance", "present"]:
@@ -60,3 +74,10 @@ func _chapter() -> void:
 					game.present()
 				worst = maxi(worst, Time.get_ticks_usec() - a)
 			print("×%d %s: в среднем " % [int(speed), part], snappedf((Time.get_ticks_usec() - t) / 600000.0, 0.01), " мс, худший ", snappedf(worst / 1000.0, 0.01), " мс")
+
+
+func _walk(s: JourneyState) -> void:
+	while s.mode == JourneyState.Mode.ROAD or s.mode == JourneyState.Mode.EVENING:
+		s.meetings.pending = {}
+		s.walk_on()
+		s.advance(1.0, 10.0)

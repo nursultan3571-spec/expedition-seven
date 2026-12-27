@@ -13,14 +13,11 @@ var cam: Vector2
 var zoom: float = 1.0
 var hero_size: float = 1.0
 var show_clouds: bool = true
-var hero_pos: PackedVector2Array = []
+var heroes: Array[MapFigure] = []
 
 var _things: Node2D
 var _shadows: SubViewport
 var _shadow_root: Node2D
-var _heroes: Array[Sprite2D] = []
-var _ghosts: Array[Sprite2D] = []
-var _hero_shadows: Array[Sprite2D] = []
 var _birds: Array[Sprite2D] = []
 var _bird_shadows: Array[Sprite2D] = []
 var _clouds: Array[Sprite2D] = []
@@ -31,6 +28,8 @@ var _label_scale: float = 1.0
 var _ground_mat: ShaderMaterial
 var _prop_mat: ShaderMaterial
 var _shadow_users: Array[ShaderMaterial] = []
+var _figure_mat: ShaderMaterial
+var _figure_shadow_mat: ShaderMaterial
 
 
 func _mat(shader: String, params: Dictionary = {}) -> ShaderMaterial:
@@ -348,43 +347,40 @@ func _build_air() -> void:
 
 
 func _build_heroes() -> void:
-	var hm: ShaderMaterial = _mat("map_token", {"war_fog": fog.texture, "use_shadow": 1.0, "use_lamps": 1.0})
-	var sm: ShaderMaterial = _mat("map_shadow", {"channel": Vector2(0, 1), "len": 1.0})
-	_shadow_users.append(hm)
-	hero_pos.resize(region.data["party"].size())
-	for n: String in region.data["party"]:
-		for k: int in 3:
-			var s: Sprite2D = Sprite2D.new()
-			s.texture = load("res://art/heroes/%s.webp" % n)
-			s.hframes = 12
-			s.vframes = 4
-			s.centered = false
-			s.offset = Vector2(-HERO_CELL * 0.5, -HERO_CELL * 0.96)
-			if k == 2:
-				s.material = sm
-				_shadow_root.add_child(s)
-				_hero_shadows.append(s)
-			else:
-				s.material = hm
-				if k == 1:                       # отряд просвечивает, если его закрыло горой или елью
-					s.self_modulate.a = 0.30
-					s.z_index = 1
-					add_child(s)
-					_ghosts.append(s)
-				else:
-					_things.add_child(s)
-					_heroes.append(s)
+	_figure_mat = _mat("map_token", {"war_fog": fog.texture, "use_shadow": 1.0, "use_lamps": 1.0})
+	_figure_shadow_mat = _mat("map_shadow", {"channel": Vector2(0, 1), "len": 1.0})
+	_shadow_users.append(_figure_mat)
+	var sheets: Array[Texture2D] = []
+	for n: String in region.data.get("party", []):
+		sheets.append(load("res://art/heroes/%s.webp" % n))
+	set_party(sheets, Vector2i(12, 4))
+
+
+## Новая фигурка на карте. grid — кадров в листе по ширине и высоте, foot — где в клетке ступни. Убрать — remove().
+func figure(sheet: Texture2D, grid: Vector2i, foot: float = 0.96) -> MapFigure:
+	var parts: Array[Sprite2D] = []
+	for k: int in 3:
+		var s: Sprite2D = Sprite2D.new()
+		s.material = _figure_shadow_mat if k == 2 else _figure_mat
+		if k == 1:                       # просвечивает, если фигурку закрыло горой или елью
+			s.self_modulate.a = 0.30
+			s.z_index = 1
+		([_things, self, _shadow_root][k] as Node).add_child(s)
+		parts.append(s)
+	return MapFigure.new(sheet, grid, foot, parts)
+
+
+func set_party(sheets: Array[Texture2D], grid: Vector2i) -> void:
+	for f: MapFigure in heroes:
+		f.remove()
+	heroes.clear()
+	for t: Texture2D in sheets:
+		heroes.append(figure(t, grid))
 
 
 ## row: 0 шаг, 1 стойка, 2 шаг со спины, 3 стойка со спины
 func pose_hero(i: int, pos: Vector2, row: int, flip: bool, phase: float) -> void:
-	hero_pos[i] = pos
-	for s: Sprite2D in [_heroes[i], _ghosts[i], _hero_shadows[i]]:
-		s.position = pos
-		s.scale = Vector2.ONE * HERO_H * hero_size / HERO_CELL
-		s.flip_h = flip
-		s.offset.x = -HERO_CELL * 0.5
-		s.frame = row * 12 + int(fposmod(phase / TAU, 1.0) * 12.0) % 12
+	heroes[i].pose(pos, heroes[i].phase_frame(row, phase), flip, hero_size)
 
 
 func animate(t: float, party: Vector2, light: Daylight) -> void:

@@ -36,15 +36,8 @@ func is_last_fork(place: String) -> bool:
 	return not c.is_empty() and c.all(func(r: String) -> bool: return is_exit(roads[r]["to"]))
 
 
+## Для «около …»: 4 часов, 1,5 часа.
 static func hours_text(h: float) -> String:
 	if not is_equal_approx(h, roundf(h)):
 		return "%s часа" % str(snappedf(h, 0.1)).replace(".", ",")
-	return "%d %s" % [int(h), plural(int(h), "час", "часа", "часов")]
-
-
-static func plural(n: int, one: String, few: String, many: String) -> String:
-	var a: int = n % 100
-	var b: int = n % 10
-	if a > 10 and a < 20:
-		return many
-	return one if b == 1 else (few if b > 1 and b < 5 else many)
+	return Words.count(int(h), "часа", "часов", "часов")
