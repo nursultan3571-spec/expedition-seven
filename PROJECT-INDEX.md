@@ -23,20 +23,30 @@
 
 Проект карты — [`godot/project.godot`](godot/project.godot), Godot 4.8. Пути ниже считаем от `godot/`. Сцен две, остальное они создают из кода. F5 запускает поход по главе, `scenes/journey.tscn`. Шоукейс перевала — `scenes/main.tscn`, открой её и нажми F6. Состояние и ограничения — в [журнале](docs/GODOT-STATUS.md), слабые места кода — в [обзоре архитектуры](docs/architecture/GODOT-REVIEW.md).
 
-Проверки в таблицах: **данные** — `tests/region_check.gd`, **путь** — `tests/journey.gd`, **снимок** — `tests/shoot.gd`, все три для шоукейса. Для главы: **данные главы** — `tests/chapter_data.gd`, **поход** — `tests/chapter_walk.gd`, **снимок главы** — `tests/shoot_chapter.gd`. [Команды](godot/README.md#проверки).
+Проверки в таблицах: **данные** — `tests/region_check.gd`, **путь** — `tests/journey.gd`, **снимок** — `tests/shoot.gd`, все три для шоукейса. Для главы: **данные главы** — `tests/chapter_data.gd`, **сверка** с HTML-демкой — `tests/demo_trips.gd`, **случаи** — `tests/chapter_cases.gd`, **карточки** — `tests/play_cards.gd`, **поход** — `tests/chapter_walk.gd`, **снимок главы** — `tests/shoot_chapter.gd`. [Команды](godot/README.md#проверки).
 
 ### Поход по главе
 
-Подробнее в [описании модуля](godot/scripts/journey/README.md).
+Правила не знают о картинке, карта и карточки обращаются к ним через `Session`. Описания: [поход](godot/scripts/journey/README.md), [герои](godot/scripts/party/README.md), [встречи](godot/scripts/encounters/README.md), [бой](godot/scripts/battle/README.md), [карточки](godot/scripts/cards/README.md).
 
 | Задача | Файл и функция | Связь для проверки | Минимальная проверка |
 |---|---|---|---|
-| Правила пути, время, ночлег, возврат на развилку | `scripts/journey/journey_state.gd` | Сигналы слушает `journey.gd` | Поход, `-- rules` |
-| Тексты мест, дорог и реплики, часы дорог | `data/journeys/chapter_one.json` | Имена мест и дорог совпадают с картой | Данные главы |
-| Карточки, кнопки, часы похода | `scripts/journey/journey_hud.gd` → `refresh` | Читает `JourneyState` через `journey.gd` | Снимок главы, широкий и узкий экран |
+| Правила пути, время, ночлег, возврат на развилку | `scripts/journey/journey_state.gd` | Сигналы слушают `session.gd` и `journey.gd` | Поход, `-- rules`, сверка |
+| Тексты мест, дорог и реплики, часы дорог, лавка и найм в местах | `data/journeys/chapter_one.json` | Имена мест и дорог совпадают с картой | Данные главы |
+| Текст встречи, цена, награда, новая сцена | `data/encounters/chapter_one_events.json`, ищи по имени сцены | Имя сцены в `chapter_one.json` | Данные главы |
+| Где и как часто случается встреча, отклики, строки итога | `data/encounters/chapter_one.json` | Отметки `flags` в сценах | Данные главы, карточки |
+| Имена, подклассы, характеры, реплики героев | `data/heroes/heroes.json` | Порядок записей влияет на генератор | Данные главы, сверка |
+| Состав, припасы, голод, усталость, найм, преемник | `scripts/party/party.gd`, `hero.gd` | Встречи, лагерь, бой | Случаи, сверка |
+| Временный бой и оценка опасности | `scripts/battle/battle.gd`, `battle_unit.gd`, `battle_forecast.gd`, враги в `data/battle/foes.json` | Отчёт `battle_report.gd` | Сверка, случаи |
+| Как бой выглядит | `scripts/battle/battle_stage.gd` | Читает `Battle.events` | Снимок главы, `fight=6` |
+| Лечение, разговоры, сон, особые вечера | `scripts/camp/camp.gd`, `data/camp/evenings.json` | Карточки привала | Карточки, сверка |
+| Летопись, отметки о решениях | `scripts/chronicle/chronicle.gd`, вид — `scripts/cards/chronicle_cards.gd` | Отметки читают встречи и лагерь | Карточки |
+| Записи и загрузка | `scripts/saves/save_store.gd`, состав записи — `journey_state.gd` → `save`, `from` | Номер `FORMAT` | Поход, `-- map x1`, случаи |
+| Текст и кнопки любой карточки | [Таблица карточек](godot/scripts/cards/README.md) | Проверки нажимают кнопки по подписи | Карточки, снимок главы `card=` |
+| Часы, припасы, верхние кнопки, реплики на экране | `scripts/journey/journey_hud.gd` → `refresh` | Читает `Session` | Снимок главы, широкий и узкий экран |
 | Выбор дороги на карте | `scripts/journey/road_signs.gd` | Касания приходят из `map_camera.gd` | Снимок главы `f:e0:pick=e1a` |
-| Камера похода, следы спутников, лагерь | `scripts/journey/journey.gd` → `_camera`, `_behind`, `make_camp` | Место для лагеря ищет `region.gd` → `free_spot` | Поход, `-- map` |
-| Подключить новую игровую систему | Сигналы `JourneyState`, место — дорога и доля пути, а не координаты | Состояние не знает о картинке | Поход |
+| Камера похода, следы спутников, встречный, лагерь на карте | `scripts/journey/journey.gd` → `_camera`, `_behind`, `_meet`, `_sync_camp` | Место для лагеря ищет `region.gd` → `free_spot` | Поход, `-- map x1` |
+| Подключить новую игровую систему | Своя папка в `scripts`, объект внутри `JourneyState`, место — дорога и доля пути, а не координаты | Состояние не знает о картинке, система сама умеет `save` и `restore` | Поход |
 
 ### Общие модули карты
 
@@ -65,7 +75,7 @@
 | Горы, деревья, тени, облака, птицы, дым на карте | `scripts/map_view.gd` → `_build_mountains`, `_build_trees`, `_build_props`, `_build_air`, `animate` | `shaders/stand.gdshaderinc`, `map_shadow.gdshader` | Снимок `walk:900` |
 | Размер и шаг героев | `scripts/map_view.gd` → `HERO_H`, `HERO_GAP`, `pose_hero` | Пейзаж сбоку берёт те же размеры | F5, «Ещё» → размер героев |
 | Кнопки, часы, титры | `scripts/hud.gd` | Читает состояние `main.gd` напрямую | F5, узкое и широкое окно |
-| Музыка, ветер, тема раскрытия | `scripts/sound_scape.gd`, файлы в `audio/` | Режим и близость особого места из `main.gd` | На слух |
+| Музыка, ветер, костёр, бой, короткие звуки | `scripts/sound_scape.gd`, файлы в `audio/`, сборка `tools/make_audio.py` и `make_sounds.py` | Режим и близость особого места из `main.gd`, `around` и `play` из `journey.gd` | На слух |
 
 ### Данные и ресурсы
 
@@ -83,9 +93,10 @@
 | Как читается регион | `scripts/region.gd`. Имя шоукейса задано в `scripts/main.gd` → `_ready`, имя края главы — в файле похода | Все виды карты | Данные, путь |
 | Заменить рисунок горы | Одинаковые имя и размер в `art/region_01/map` (краска) и `sketch` (чернила) | Размеры в `data/regions/region_01_art.json` | Данные, снимок |
 | Нарисовать новые горы программой | `tools/painter`, упаковка `tools/pack_art.py`, исходники `tools/source` | [Пересборка картинок](godot/README.md#пересборка-картинок) | Снимок |
-| Листы героев | `tools/heroes/render.js` → `art/heroes` | 12 кадров в строке, 4 строки | Снимок |
+| Листы героев шоукейса | `tools/heroes/render.js` → `art/heroes` | 12 кадров в строке, 4 строки | Снимок |
+| Фигурки подклассов и врагов в главе | `tools/heroes/looks.js` и `pack_looks.py` → `art/looks`, `art/foes` | Кадры читает `scripts/look_sheet.gd`, имя листа даёт `Hero.look()` | Данные главы, снимок главы |
 | Сборка для браузера и Windows | `export_presets.cfg`, `web/shell.html`, `tools/build_web.py` | [Команды](godot/README.md#сборка) | Полный экспорт |
 
-`chapter_one_scatter.json` весит 280 КБ, его пишет программа, открывать не нужно. `region_01_pass.json` весит 60 КБ, из них 43 КБ занимает одна строка `trees`. Ищи нужный раздел по ключу и не открывай файл целиком. Регион в файлах назван `region_01`, но это регион [А](docs/wiki/A/README.md), а не 01 «Песчаный край».
+`chapter_one_scatter.json` весит 280 КБ, его пишет программа, открывать не нужно. `chapter_one_events.json` весит 87 КБ, ищи сцену по имени. `tests/data/demo_trips.json` — записи для сверки, руками не править. `region_01_pass.json` весит 60 КБ, из них 43 КБ занимает одна строка `trees`. Ищи нужный раздел по ключу и не открывай файл целиком. Регион в файлах назван `region_01`, но это регион [А](docs/wiki/A/README.md), а не 01 «Песчаный край».
 
 Для самостоятельных компонентов используй [шаблон](docs/architecture/MODULE.md). Подробности держи рядом с компонентом. Изменение путей, владельца данных или запуска сопровождай исправлением соответствующей строки. История правок хранится в Git.
