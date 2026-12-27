@@ -188,7 +188,7 @@ func _map(only: String) -> void:
 			continue
 		var number: int = 3
 		while not _play(game, way, number) and number < 12:
-			print("  отряд с зерном ", number, " погиб, берём следующий")
+			print("  отряд с зерном ", number, " погиб или ни разу не сразился, берём следующий")
 			number += 1
 	game.session.begin(HeroBook.starters(5)[0], 5)
 	_ok(game.fog.opened_share() < 0.03 and game.session.state.place == "chamber", "новый поход начинается с чистой карты")
@@ -197,7 +197,7 @@ func _map(only: String) -> void:
 		DirAccess.remove_absolute(FOLDER + "/" + f)
 
 
-## false — отряд погиб по дороге.
+## false — отряд погиб по дороге или обошёлся без боя.
 func _play(game: Journey, way: Array, number: int) -> bool:
 	game.session.begin(HeroBook.starters(number)[0], number)
 	game.session.state.loose.state = number
@@ -242,11 +242,14 @@ func _play(game: Journey, way: Array, number: int) -> bool:
 			game.session.leave()
 			game.present()
 			_ok(game.session.resume("manual"), "запись загрузилась: %s, %s" % [s.where(), title])
+			game.session.state.loose.state = number * 100 + loads      # в игре после загрузки бои другие, проверке нужен один и тот же поход
 			game.present()
 			var now: String = game.deck.card.title if game.deck.card != null else "дорога"
 			_ok(game.party_at().distance_to(p) < 0.5 and game.map.heroes.size() == s.party.heroes.size(), "после загрузки отряд тот же и там же")
 			_ok(absf(game.fog.opened_share() - share) < 0.01, "и открыто столько же: %.3f из %.3f" % [game.fog.opened_share(), share])
 			_ok(now == title or not base, "и карточка та же: %s, была %s" % [now, title])
+	if fights == 0:
+		return false
 	var s: JourneyState = game.session.state
 	print("  ", way, ": шагов ", steps, ", боёв ", fights, ", загрузок ", loads, ", час ", snappedf(s.hour, 0.1), ", открыто ", snappedf(game.fog.opened_share() * 100.0, 0.1), "%")
 	_ok(s.mode == JourneyState.Mode.END and s.place == ("ex2" if way.back() == "x2" else "ex1"), "отряд вышел из края: %s" % s.where())
