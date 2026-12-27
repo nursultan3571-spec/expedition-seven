@@ -2,13 +2,18 @@ class_name LookSheet
 extends RefCounted
 ## Листы фигурок из tools/heroes/looks.js: где какой кадр. Герои смотрят вправо, враги влево, ступни у нижнего края клетки.
 
-const HERO_CELL: float = 192.0
+const DENSITY: float = 1.5         # во столько раз листы крупнее, чем в HTML-демке
+const HERO_CELL: float = 192.0 * DENSITY
 const HERO_GRID: Vector2i = Vector2i(8, 3)   # строки: шаг, стойка, действия
 const HERO_FOOT: float = 0.96
-const FOE_CELL: float = 288.0
+const HERO_UNIT: float = 2.1 * DENSITY       # точек листа в единице фигурки
+const FOE_CELL: float = 288.0 * DENSITY
 const FOE_GRID: Vector2i = Vector2i(4, 3)    # две строки стойки, строка удара
 const FOE_FOOT: float = 0.94
+const FOE_UNIT: float = 1.9 * DENSITY
 const FOE_SCALE: float = 2.1 / 1.9           # во сколько раз враги на листе мельче героев
+const BACK_GRID: Vector2i = Vector2i(6, 1)   # герой со спины, стойка
+const BACK_DENSITY: float = 4.0 / 2.1
 
 const WALK: int = 0
 const STAND: int = 8
@@ -20,6 +25,10 @@ const FALLEN: int = 23
 
 static func hero_path(h: Hero) -> String:
 	return "res://art/looks/%s.webp" % h.look()
+
+
+static func back_path(h: Hero) -> String:
+	return "res://art/backs/%s.webp" % h.look()
 
 
 static func foe_path(art: String) -> String:

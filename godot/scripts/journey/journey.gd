@@ -15,6 +15,7 @@ var map: MapView
 var signs: RoadSigns
 var ui: JourneyHud
 var stage: BattleStage           # есть только во время боя
+var vista: JourneyVista = JourneyVista.new()     # раскрытие особых мест
 var sound: SoundScape
 var camera: MapCamera = MapCamera.new()
 var screen_quality: ScreenQuality = ScreenQuality.new()
@@ -33,11 +34,13 @@ var _others: Array[Dictionary] = []      # встречные: figure, at, art �
 var _camp: Node2D
 var _camp_at: Vector2
 var _sit: float = 0.0
+var _picture_clock: float = 0.0
+var _picture: CampPicture        # привал во весь экран, пока отряд сидит
 
 
 func _ready() -> void:
 	session = Session.new("chapter_one", SaveStore.new(saves_folder))
-	session.view_state = func() -> Dictionary: return {"fog": fog.pack()}
+	session.view_state = func() -> Dictionary: return {"fog": fog.pack(), "vistas": vista.seen}
 	region = Region.load_region(session.trip.data["region"], session.trip.data["region"])
 	region.data["labels"] = _place_labels()
 	light.set_hour(session.trip.start_hour)
@@ -50,6 +53,8 @@ func _ready() -> void:
 	signs.setup(region)
 	sound = SoundScape.new()
 	add_child(sound)
+	add_child(vista)
+	vista.setup(self)
 	ui = JourneyHud.new()
 	add_child(ui)
 	ui.setup(self)
@@ -66,6 +71,7 @@ func _ready() -> void:
 	session.fight_began.connect(_open_stage)
 	deck.dealt.connect(_on_dealt)
 	deck.looked_around.connect(toggle_overview)
+	deck.samples_asked.connect(func() -> void: get_tree().change_scene_to_file.call_deferred("res://scenes/samples.tscn"))
 	ui.cards.clicked.connect(sound.play.bind("click"))
 	_set_out()
 	deck.resume()
@@ -82,9 +88,11 @@ func _place_labels() -> Array:
 
 ## Поход начат, загружен или закончен: карта, следы и камера собираются заново.
 func _set_out() -> void:
-	session.state.whispered.connect(ui.say)
+	if not session.state.whispered.is_connected(ui.say):
+		session.state.whispered.connect(ui.say)
 	fog.clear()
 	fog.unpack(session.loaded_view.get("fog", ""))
+	vista.reset(session.loaded_view.get("vistas", []))
 	overview = false
 	camera.free = false
 	_strike_camp()
@@ -132,9 +140,13 @@ func _process(dt: float) -> void:
 func advance(dt: float) -> void:
 	clock += dt
 	var s: JourneyState = session.state
+	if vista.is_on():                # отряд смотрит на гору, поход стоит
+		vista.advance(dt)
+		fog.update(dt)
+		return
 	if stage != null:
 		stage.advance(dt)
-	elif deck.card == null:
+	elif deck.card == null and not vista.holds():
 		s.advance(dt, speed)
 	_track()
 	_look_wait -= dt
@@ -142,6 +154,7 @@ func advance(dt: float) -> void:
 		_look_wait = 0.4 if speed < 5.0 else 0.2      # на ×10 отряд успевает уйти дальше
 		_look_now()
 	fog.update(dt * minf(speed, 4.0) if s.mode == JourneyState.Mode.ROAD else dt)
+	vista.watch(dt)
 	_sit = move_toward(_sit, 1.0 if s.mode == JourneyState.Mode.CAMP else 0.0, dt / GATHER)
 	_camera(dt)
 	signs.animate(dt)
@@ -158,8 +171,14 @@ func _track() -> void:
 		_steps = _steps.slice(60)
 
 
+## Скорость отряда по карте, точек в секунду.
+func pace() -> Vector2:
+	var s: JourneyState = session.state
+	return _dir * region.roads[s.road].length / (float(s.trip.roads[s.road]["hours"]) * s.trip.seconds_per_hour) * speed if s.on_road() else Vector2.ZERO
+
+
 ## Место на следах ведущего, отстающее на gap. Возвращает точку и направление шага.
-func _behind(gap: float) -> Array[Vector2]:
+func behind(gap: float) -> Array[Vector2]:
 	var from: Vector2 = party_at()
 	var way: Vector2 = _dir
 	for i: int in range(_steps.size() - 1, -1, -1):
@@ -220,10 +239,14 @@ func present() -> void:
 	var flicker: float = 1.0 + 0.05 * sin(clock * 9.0) + 0.03 * sin(clock * 23.0)
 	RenderingServer.global_shader_parameter_set("g_lamp0", Vector3(p.x, p.y - 14.0, 150.0 * flicker))
 	RenderingServer.global_shader_parameter_set("g_lamp1", Vector3(_camp_at.x, _camp_at.y, maxf(1.0, 210.0 * flicker * _sit)))
-	_sync_party()
-	_sync_camp()
-	_pose_party()
+	if vista.is_on():
+		vista.present(sc)
+	else:
+		_sync_party()
+		_sync_camp()
+		_pose_party()
 	_pose_others()
+	_show_camp()
 	map.animate(clock, p, light)
 	map.show_clouds = not overview
 	map.apply_camera(sc)
@@ -232,10 +255,10 @@ func present() -> void:
 	signs.keep_in(Rect2(map.cam + Vector2(-sc.x * 0.5, top - sc.y * 0.5) / map.zoom, (sc - Vector2(0, top)) / map.zoom), d / map.zoom)
 	ui.present(sc, d)
 	if stage != null:
-		stage.tint = Color(light.tint.x, light.tint.y, light.tint.z).clamp()
+		stage.light = light
 		stage.place(sc / d, ui.header() / d)
 	sound.around = "battle" if stage != null else ("camp" if s.mode == JourneyState.Mode.CAMP else "")
-	sound.present(false, 0.0, s.mode == JourneyState.Mode.ROAD and deck.card == null)
+	sound.present(vista.is_open(), vista.nearness(), s.mode == JourneyState.Mode.ROAD and deck.card == null and not vista.is_on())
 
 
 # ---- фигурки ----
@@ -256,7 +279,7 @@ func _pose_party() -> void:
 	var walking: bool = s.mode == JourneyState.Mode.ROAD and deck.card == null and stage == null
 	for i: int in map.heroes.size():
 		var f: MapFigure = map.heroes[i]
-		var at: Array[Vector2] = _behind(MapView.HERO_GAP * map.hero_size * i)
+		var at: Array[Vector2] = behind(MapView.HERO_GAP * map.hero_size * i)
 		var seat: Vector2 = SEATS[i % SEATS.size()]
 		var left: bool = seat.x > 0.0 if _sit > 0.6 else at[1].x < -0.12       # у костра лицом к огню
 		var frame: int = f.phase_frame(0, clock * 7.0 * (1.0 if speed <= 1.0 else 1.4) + i * 1.95) if walking else LookSheet.idle(clock + i * 1.1)
@@ -322,7 +345,24 @@ func _sync_camp() -> void:
 	camera.free = false
 
 
+## Когда отряд расселся, карта сменяется картиной привала. Под крышей пока остаёмся на карте.
+func _show_camp() -> void:
+	var c: Camp = session.state.camp
+	if _picture == null and c != null and not c.roof and _sit >= 1.0:
+		_picture = CampPicture.new(session.state.ground(), session.state.party.heroes, session.state.hour_of_day())
+		ui.add_picture(_picture)
+	if _picture != null and c != null:
+		_picture.visible = not overview
+		_picture.size = screen() / screen_quality.density()
+		_picture.present(c, session.state.hour_of_day(), ui.free_area(), clock - _picture_clock)
+	_picture_clock = clock
+	map.visible = not vista.is_open() and (_picture == null or overview or not _picture.is_full())
+
+
 func _strike_camp() -> void:
+	if _picture != null:
+		_picture.queue_free()
+		_picture = null
 	if _camp != null:
 		_camp.queue_free()
 		_camp = null
@@ -350,6 +390,8 @@ func _on_dealt(c: Card) -> void:
 
 func _open_stage() -> void:
 	stage = BattleStage.new(session.battle)
+	var e: Dictionary = session.state.meetings.scenes[session.scene]
+	stage.picture = SceneryView.new(Scenery.new(session.state.meetings.ground_of(session.scene, session.state), e["props"], true), session.state.hour_of_day())
 	stage.finished.connect(_close_stage)
 	stage.sounded.connect(sound.play)
 	ui.add_stage(stage)
@@ -398,6 +440,9 @@ func _on_tapped(at: Vector2) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if vista.is_on():
+		vista.input(e)
+		return
 	if e is InputEventKey:
 		_key(e)
 	elif stage == null:

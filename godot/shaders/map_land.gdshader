@@ -6,6 +6,7 @@ render_mode unshaded;
 #include "fogwar.gdshaderinc"
 uniform sampler2D fields : filter_linear, repeat_disable;
 uniform sampler2D tile : filter_linear_mipmap, repeat_enable; // 1024 px: R трава, G штрихи склона, B зерно бумаги
+uniform float plain = 0.;                                    // 1 — только краска: без света, теней и тумана войны
 uniform sampler2D shadow_buf : filter_linear, repeat_disable;
 varying vec2 w;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 0, 1)).xy; }
@@ -14,7 +15,7 @@ float line(float d, float half_w, float px) { return smoothstep(half_w + px, hal
 
 void fragment() {
 	float px = max(length(dFdx(w)), .001);            // сколько точек карты в точке экрана
-	vec2 f = fog(w), uv = w / g_world;
+	vec2 f = plain > .5 ? vec2(1) : fog(w), uv = w / g_world;
 	vec3 t = textureGrad(tile, w / 1024., dFdx(w) / 1024., dFdy(w) / 1024.).rgb;
 	vec3 fl = textureLod(fields, uv, 0.).rgb;
 	vec2 rag = vec2(vn(w * .10), vn(w * .10 + 31.7)) - .5;
@@ -48,10 +49,19 @@ void fragment() {
 	ink = max(ink, max(grass, rock) * .30);            // набросок: только главное
 	c = mix(c, vec3(.227, .157, .110), pen * .78);
 
+	float close = plain > .5 ? 1. : smoothstep(.62, .36, px);          // вблизи добавляем мелкие травинки и крапины
+	if (close > 0.) {
+		vec2 q = mat2(vec2(.8, .6), vec2(-.6, .8)) * w / 300.;
+		vec3 s = textureGrad(tile, q, dFdx(q), dFdy(q)).rgb;
+		c *= 1. + close * ((s.b - .5) * .16 + (vn(w * .16) - .5) * .09);
+		c = mix(c, vec3(.227, .157, .110), close * s.r * open * .30 * smoothstep(.40, .58, vn(w * .022 + 5.)));
+	}
+
 	vec2 e2 = min(w, g_world - w);
 	float edge = smoothstep(0., 8., min(e2.x, e2.y) + (fb(w * .012) - .5) * 150. - 40.);
 	vec3 res;
-	if (f.r < .1) {                                    // неизвестное: только бумага и чернила
+	if (plain > .5) res = c;
+	else if (f.r < .1) {                               // неизвестное: только бумага и чернила
 		vec3 dp = paper_lit(paper(w));
 		res = mix(dp, vec3(.22, .14, .09), ink * .86 * edge);
 	} else {

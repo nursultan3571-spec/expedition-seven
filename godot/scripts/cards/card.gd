@@ -5,6 +5,7 @@ extends RefCounted
 var title: String
 var text: String
 var voice: String = ""                   # реплика спутника
+var picture: Callable = Callable()       # строит картину над заголовком, пусто — без неё
 var wide: bool = false
 var large: bool = false                  # крупный заголовок, для заставки
 var pairs: bool = false                  # кнопки в два столбца

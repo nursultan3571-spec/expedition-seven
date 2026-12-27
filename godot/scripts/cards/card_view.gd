@@ -62,6 +62,8 @@ func _drop_old() -> void:
 
 
 func _fill(c: Card) -> void:
+	if c.picture.is_valid():
+		_body.add_child(c.picture.call())
 	_body.add_child(CardParts.line(c.title, 42 if c.large else 25, true))
 	if c.text != "":
 		_body.add_child(CardParts.line(c.text))

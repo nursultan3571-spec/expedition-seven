@@ -112,6 +112,24 @@ func _build_wide_land() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp_map", _lamp_map())
 
 
+## Кусок земли большого края без света и тумана войны, dense — точек картинки в точке карты. Готов через кадр после добавления в сцену.
+func ground_piece(rect: Rect2, dense: float) -> SubViewport:
+	var v: SubViewport = SubViewport.new()
+	v.size = Vector2i(rect.size * dense)
+	v.world_2d = World2D.new()
+	v.disable_3d = true
+	v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	v.ready.connect(func() -> void: v.canvas_transform = Transform2D(0.0, Vector2(dense, dense), 0.0, -rect.position * dense))
+	var g: Sprite2D = Sprite2D.new()
+	g.texture = region.tex("map", "land")
+	g.centered = false
+	g.scale = region.size / g.texture.get_size()
+	g.material = _ground_mat.duplicate()
+	(g.material as ShaderMaterial).set_shader_parameter("plain", 1.0)
+	v.add_child(g)
+	return v
+
+
 ## Свет окон и костров, запечённый в маленькую картинку: фонарей может быть сколько угодно.
 func _lamp_map() -> Texture2D:
 	const STEP: float = 16.0
@@ -353,11 +371,12 @@ func _build_heroes() -> void:
 	var sheets: Array[Texture2D] = []
 	for n: String in region.data.get("party", []):
 		sheets.append(load("res://art/heroes/%s.webp" % n))
-	set_party(sheets, Vector2i(12, 4))
+	set_party(sheets, Vector2i(12, 4), 1.0)
 
 
 ## Новая фигурка на карте. grid — кадров в листе по ширине и высоте, foot — где в клетке ступни. Убрать — remove().
-func figure(sheet: Texture2D, grid: Vector2i, foot: float = 0.96) -> MapFigure:
+## dense — во сколько раз лист плотнее листа из art/heroes.
+func figure(sheet: Texture2D, grid: Vector2i, foot: float = 0.96, dense: float = LookSheet.DENSITY) -> MapFigure:
 	var parts: Array[Sprite2D] = []
 	for k: int in 3:
 		var s: Sprite2D = Sprite2D.new()
@@ -367,15 +386,15 @@ func figure(sheet: Texture2D, grid: Vector2i, foot: float = 0.96) -> MapFigure:
 			s.z_index = 1
 		([_things, self, _shadow_root][k] as Node).add_child(s)
 		parts.append(s)
-	return MapFigure.new(sheet, grid, foot, parts)
+	return MapFigure.new(sheet, grid, foot, dense, parts)
 
 
-func set_party(sheets: Array[Texture2D], grid: Vector2i) -> void:
+func set_party(sheets: Array[Texture2D], grid: Vector2i, dense: float = LookSheet.DENSITY) -> void:
 	for f: MapFigure in heroes:
 		f.remove()
 	heroes.clear()
 	for t: Texture2D in sheets:
-		heroes.append(figure(t, grid))
+		heroes.append(figure(t, grid, 0.96, dense))
 
 
 ## row: 0 шаг, 1 стойка, 2 шаг со спины, 3 стойка со спины
@@ -388,6 +407,8 @@ func animate(t: float, party: Vector2, light: Daylight) -> void:
 	for m: Sprite2D in _mist:
 		m.self_modulate.a = 0.85 * light.mist * far
 		m.visible = m.self_modulate.a > 0.02
+	for l: Label in _labels:
+		l.self_modulate.a = far
 	var view: Rect2 = Rect2(cam, Vector2.ZERO).grow(get_viewport_rect().size.length() * 0.5 / zoom + 200.0)
 	for p: Sprite2D in _puffs:
 		var v: Array = p.get_meta("vent")

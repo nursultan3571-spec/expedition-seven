@@ -103,6 +103,11 @@ func on_road() -> bool:
 	return mode == Mode.ROAD or mode == Mode.EVENING or (mode == Mode.CAMP and _after_camp == Mode.ROAD)
 
 
+## Местность вокруг: этой дороги или той, по которой пришли.
+func ground() -> String:
+	return trip.roads[road if on_road() else route.back()]["ground"] if on_road() or not route.is_empty() else "town"
+
+
 func where() -> String:
 	return str(trip.roads[road]["name"] if on_road() else trip.places[place]["name"])
 
@@ -223,6 +228,21 @@ func _depart(id: String) -> void:
 		route.append(id)
 	_set_road(id, false)
 	checkpoint.emit("auto")
+
+
+## Поставить отряд прямо на дорогу, минуя путь до неё: для образцов рисунков и проверок.
+func place_at(id: String, share: float, at_hour: float) -> void:
+	place = trip.roads[id]["from"]
+	route = [id]
+	road = id
+	back = false
+	along = share
+	mode = Mode.ROAD
+	hour = at_hour
+	_ask_at = 1e9
+	_tired_ask_at = 1e9
+	for i: int in 9:
+		meetings.passed["%s:%d" % [id, i]] = 1
 
 
 ## Палата выдаёт грамоту, казну и припасы. Второй раз не выдаёт.

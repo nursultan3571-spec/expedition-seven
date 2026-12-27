@@ -12,7 +12,7 @@ void fragment() {
 	float el = atan(d.y / -d.z);                       // высота над горизонтом, радианы
 	float y = 1. - el / .74, x = atan(d.x / -d.z) / .74 + .5;
 	vec3 c = sky_paint(vec2(x, y), vec2(x, y) * 1100., sun, 1.);
-	vec3 pap = paper_lit(paper(vec2(x, y) * 900.));
+	vec3 pap = paper_dim(paper(vec2(x, y) * 900.));
 	float r = clamp((wash - 42. - clamp(el, 0., .62) * 82.) / 14., 0., 1.);
 	ALBEDO = lin(bleed(c, pap, 0., r, vec2(x, y) * 900.).rgb);
 	ALPHA = 1.;

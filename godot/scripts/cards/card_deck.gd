@@ -4,6 +4,7 @@ extends Node
 ## Работает без карты и без картинки, поэтому весь поход можно пройти в проверке.
 
 signal dealt(card: Card)         # null — карточка убрана, дорога свободна
+signal samples_asked            # с заставки: посмотреть образцы рисунков
 signal looked_around             # игрок хочет увидеть весь край, карточка подождёт
 
 var session: Session

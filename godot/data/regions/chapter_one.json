@@ -264,5 +264,7 @@
   ["cl1", 500, 500, 1.2, 14]
  ],
  "elevation": {"base": 26, "bumps": [{"x": 2900, "y": 6185, "radius": 420, "height": 170}, {"x": 2820, "y": 5145, "radius": 260, "height": 130}, {"x": 2600, "y": 3142, "radius": 620, "height": 260}, {"x": 2880, "y": 1350, "radius": 420, "height": 120}]},
- "vistas": []
+ "vistas": [
+  {"id": "elder", "from": ["region_01_pass", "region_01"], "roads": {"e7a": 0.88, "e7b": 0.88, "e7c": 0.88, "e7d": 0.88, "e7e": 0.88, "e7f": 0.88}, "clear": [230, 150], "reveal": {"elevation": 330, "radius": 1000}}
+ ]
 }

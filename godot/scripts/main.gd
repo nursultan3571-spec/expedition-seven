@@ -21,14 +21,20 @@ var overview: bool = false
 var hold: bool = false           # проверки двигают время сами
 var veil: float = 0.0
 var vista: Dictionary = {}       # особое место, которое сейчас показываем
-var vista_time: float = 0.0
+var vista_time: float:           # секунд от начала показа
+	get: return show.time if show.is_on() else _side_time
+	set(v):
+		if show.is_on():
+			show.time = v
+		else:
+			_side_time = v
+var show: VistaShow = VistaShow.new()    # раскрытие взглядом вверх
 
 var _views: Dictionary = {}      # id особого места → сцена
 var _seen: Dictionary = {}
 var _veil_to: Dictionary = {}    # место, к которому ведёт завеса
 var _look_wait: float = 0.0
-var _start_cam: Vector2
-var _start_zoom: float = 1.0
+var _side_time: float = 0.0
 
 
 func _ready() -> void:
@@ -47,13 +53,16 @@ func _ready() -> void:
 			s.visible = false
 			_views[v["id"]] = s
 		else:
-			var g: VistaGaze = VistaGaze.new()
-			add_child(g)
-			g.setup(region, v)
-			g.set_active(false)
-			_views[v["id"]] = g
+			add_child(show)
+			show.setup(map, region, v)
+			_stand(v)
+			_views[v["id"]] = show.gaze
+	show.opened.connect(_set_mode.bind(Mode.GAZE))
+	show.closed.connect(_leave_gaze)
+	show.finished.connect(_resume)
 	sound = SoundScape.new()
 	add_child(sound)
+	show.theme_due.connect(sound.play_theme)
 	ui = Hud.new()
 	add_child(ui)
 	ui.setup(self)
@@ -62,6 +71,23 @@ func _ready() -> void:
 	get_viewport().disable_3d = true
 	screen_quality.attach(get_viewport())
 	restart(false)
+	show.warm()
+
+
+## Трое на уступе и земля под ними: здесь она нарисована заранее.
+func _stand(v: Dictionary) -> void:
+	var sheets: Array[Texture2D] = []
+	for n: String in region.data["party"]:
+		sheets.append(load("res://art/heroes/%s_big.webp" % n))
+	var q: Array = v["near"]["rect"]
+	var by_road: Callable = func(p: Vector2) -> bool:
+		return range(-160, 180, 12).any(func(d: int) -> bool: return region.pos_at(float(v["s"]) + d).distance_to(p) < 22.0)
+	show.gaze.stand(region.pos_at(float(v["s"])), region.tex("vista", v["near"]["tex"]), Rect2(q[0], q[1], q[2], q[3]), sheets, v["party"], by_road)
+
+
+func _set_mode(m: Mode) -> void:
+	mode = m
+	ui.refresh()
 
 
 static func _v3(a: Array) -> Vector3:
@@ -108,21 +134,11 @@ func advance(dt: float) -> void:
 	var v: float = dt * (3.0 if fast else 1.0)
 	match mode:
 		Mode.MAP: _advance_map(dt, v)
-		Mode.DIVE:
-			vista_time += dt
-			if vista_time >= float(vista["dive_seconds"]):
-				_enter_gaze()
+		Mode.DIVE, Mode.RISE:
+			show.advance(dt)
 		Mode.GAZE:
-			vista_time += dt
 			hour = minf(23.0, hour + dt * 0.02)
-			if vista_time >= (_views[vista["id"]] as VistaGaze).seconds:
-				_leave_gaze()
-		Mode.RISE:
-			vista_time += dt
-			if vista_time >= float(vista["rise_seconds"]):
-				mode = Mode.MAP
-				going = true
-				ui.refresh()
+			show.advance(dt)
 		Mode.SIDE:
 			vista_time += v
 			hour = minf(23.0, hour + v * float(vista["hour_speed"]))
@@ -167,12 +183,9 @@ func _approach(v: Dictionary) -> void:
 		_veil_to = v
 		return
 	vista = v
-	mode = Mode.DIVE
-	vista_time = 0.0
-	_start_cam = map.cam
-	_start_zoom = map.zoom
+	show.start(region.pos_at(walked), region.dir_at(walked) * float(region.data["walk_speed"]) * (3.0 if fast else 1.0))
 	sound.duck(true)
-	ui.refresh()
+	_set_mode(Mode.DIVE)
 
 
 func _enter_side(v: Dictionary) -> void:
@@ -206,36 +219,25 @@ func _leave_side() -> void:
 	ui.refresh()
 
 
-func _enter_gaze() -> void:
-	mode = Mode.GAZE
-	vista_time = 0.0
-	map.set_active(false)
-	get_viewport().disable_3d = false
-	(_views[vista["id"]] as VistaGaze).set_active(true)
-	ui.refresh()
-
-
 func _leave_gaze() -> void:
-	(_views[vista["id"]] as VistaGaze).set_active(false)
-	get_viewport().disable_3d = true
 	# что увидели с уступа, то остаётся на карте раскрашенным
 	var r: Dictionary = vista["reveal"]
 	fog.look(region.pos_at(walked), float(r["elevation"]), 0.0, float(r["radius"]))
 	fog.settle(3.0)
-	mode = Mode.RISE
-	vista_time = 0.0
-	map.set_active(true)
 	sound.duck(false)
-	ui.refresh()
+	_set_mode(Mode.RISE)
+
+
+func _resume() -> void:
+	going = true
+	_set_mode(Mode.MAP)
 
 
 func _leave_vista() -> void:
+	show.stop()
 	for v: Node in _views.values():
-		if v is VistaGaze:
-			(v as VistaGaze).set_active(false)
-		else:
+		if v is VistaSide:
 			(v as VistaSide).visible = false
-	get_viewport().disable_3d = true
 	mode = Mode.MAP
 	_veil_to = {}
 	veil = 0.0
@@ -249,8 +251,7 @@ func skip_vista() -> void:
 	if mode == Mode.SIDE:
 		vista_time = maxf(vista_time, float(vista["seconds"]) - 1.4)
 	elif mode == Mode.GAZE:
-		var keys: Array = vista["camera"]
-		vista_time = maxf(vista_time, float(keys[-3]["t"]))
+		show.skip()
 		sound.stop_theme()
 
 
@@ -299,17 +300,6 @@ func _camera(dt: float, snap: bool = false) -> void:
 	camera.follow(map, to, z, dt, snap)
 
 
-## Нырок и подъём: вид карты плавно сходится с первым кадром раскрытия.
-func _dive_camera(u: float) -> void:
-	var close: float = screen().y / VistaGaze.map_view(vista, screen())
-	var target: Vector2 = region.pos_at(float(vista["s"])) + Vector2(0, -15)
-	var k: float = u * u * (3.0 - 2.0 * u)
-	map.zoom = exp(lerpf(log(_start_zoom), log(close), k))
-	# держим отряд в кадре: сдвиг считаем в экранных единицах
-	var w: float = clampf((1.0 / _start_zoom - 1.0 / map.zoom) / (1.0 / _start_zoom - 1.0 / close), 0.0, 1.0)
-	map.cam = _start_cam.lerp(target, w)
-
-
 func present() -> void:
 	var sc: Vector2 = screen()
 	RenderingServer.global_shader_parameter_set("g_time", clock)
@@ -318,16 +308,11 @@ func present() -> void:
 	RenderingServer.global_shader_parameter_set("g_lamp0", Vector3(p.x, p.y - 14.0, 150.0 * (1.0 + 0.05 * sin(clock * 9.0) + 0.03 * sin(clock * 23.0))))
 	match mode:
 		Mode.GAZE:
-			(_views[vista["id"]] as VistaGaze).show_at(vista_time, clock, sc)
-			if vista_time >= float(vista["theme_at"]):
-				sound.play_theme()
+			show.present(clock, sc)
 		Mode.SIDE:
 			(_views[vista["id"]] as VistaSide).show_at(vista_time, clock, sc, light, map.hero_size)
 		_:
-			if mode == Mode.DIVE:
-				_dive_camera(clampf(vista_time / float(vista["dive_seconds"]), 0.0, 1.0))
-			elif mode == Mode.RISE:
-				_dive_camera(1.0 - clampf(vista_time / float(vista["rise_seconds"]), 0.0, 1.0))
+			show.present(clock, sc)
 			_pose_party()
 			map.animate(clock, p, light)
 			map.show_clouds = not overview
@@ -346,19 +331,14 @@ func _hint() -> float:
 
 func _pose_party() -> void:
 	var gap: float = MapView.HERO_GAP * map.hero_size
-	var stand: float = 0.0
-	if mode == Mode.DIVE:
-		stand = smoothstep(0.0, 1.3, vista_time)
-	elif mode == Mode.RISE:
-		stand = 1.0 - smoothstep(1.0, 2.2, vista_time)
 	for i: int in 3:
 		var s: float = clampf(walked + (1 - i) * gap, 0.0, region.length)
 		var at: Vector2 = region.pos_at(s)
 		var moving: bool = going and mode == Mode.MAP and _veil_to.is_empty() and walked < region.length
 		var row: int = 0 if moving else 1
 		if mode == Mode.DIVE or mode == Mode.RISE:
-			at = at.lerp(region.pos_at(float(vista["s"])) + Region.v2(vista["party"][i]) * VistaGaze.UNIT, stand)
-			row = 3 if stand > 0.55 else 0
+			at = show.hero_at(at, vista["party"][i])
+			row = 3 if show.stand() > 0.55 else 0
 		var phase: float = clock * (7.0 if row == 0 else 1.8) * (1.4 if fast and row == 0 else 1.0) + i * 1.95
 		map.pose_hero(i, at, row, row < 2 and region.dir_at(s).x < -0.12, phase)
 

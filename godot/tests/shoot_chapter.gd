@@ -4,7 +4,8 @@ extends SceneTree
 ## Встречи по пути пропускаются. Параметры: at=0..1 доля последней дороги (без at — следующая остановка или развилка), hour=,
 ## heroes=1..3, seed=, fork, pick= выбранная дорога, wide, camp, sleep, say, scene= сцена, fight= секунд боя, meet — кандидат на дороге,
 ## card= title|starters|menu|party|rules|log|shop|skills|heal|talks|evening|morning|recruit|outcome|after|lost (after — итог боя),
-## scroll= прокрутка карточки, wait= лишних кадров.
+## scroll= прокрутка карточки, wait= лишних кадров, wet= сколько краски на картине, 0..1,
+## vista=dive,1.5 | gaze,10 | rise,1 | map — раскрытие на этой секунде или карта после него; at — чуть раньше уступа.
 
 const FOLDER: String = "user://test_shoot"
 
@@ -30,9 +31,16 @@ func _run() -> void:
 		for o: String in q.slice(2):
 			opt[o.get_slice("=", 0)] = o.get_slice("=", 1)
 		_set_up(Array(q[1].split(",", false)), opt)
-		await _frames(60, opt)
+		if opt.has("vista"):
+			await _vista(opt["vista"])
+		else:
+			await _frames(60, opt)
 		for i: int in int(opt.get("wait", 0)):      # опасность считается по кадрам
 			await process_frame
+		for v: SceneryView in root.find_children("*", "SceneryView", true, false):
+			v.wet = float(opt.get("wet", 1.0))
+		if not opt.has("vista"):
+			await _frames(2, opt)
 		if opt.has("scroll"):
 			game.ui.cards._scroll.scroll_vertical = int(opt["scroll"])
 			await _frames(3, opt)
@@ -51,6 +59,7 @@ func _set_up(way: Array, opt: Dictionary) -> void:
 	var s: JourneyState = game.session.state
 	s.take_grant()
 	s.loose.state = 5
+	game.vista.seen = [] if opt.has("vista") else game.region.vistas.map(func(v: Dictionary) -> String: return v["id"])
 	for i: int in int(opt.get("heroes", 1)) - 1:
 		s.party.hire(s.meetings._recruit(s), "Проверка")
 	game.speed = 10.0
@@ -58,6 +67,9 @@ func _set_up(way: Array, opt: Dictionary) -> void:
 	if not way.is_empty():
 		var last: String = way.back()
 		while not (s.road == last and (s.along >= at if at >= 0.0 else s.mode != JourneyState.Mode.ROAD and s.mode != JourneyState.Mode.EVENING)):
+			if s.mode == JourneyState.Mode.END:
+				print("  до дороги ", last, " так не дойти: назовите дороги на всех развилках перед ней")
+				break
 			s.meetings.pending = {}
 			match s.mode:
 				JourneyState.Mode.STOP: s.go_on()
@@ -138,6 +150,31 @@ func _open(what: String, opt: Dictionary) -> void:
 			s.party.heroes.clear()
 			s.mode = JourneyState.Mode.DEAD
 			d.resume()
+
+
+func _vista(at: String) -> void:
+	var v: JourneyVista = game.vista
+	for i: int in 400:                 # подойти и подготовить пейзаж
+		if v.is_on():
+			break
+		game.advance(0.05)
+		game.present()
+		if i % 3 == 0:
+			await process_frame
+	var phase: String = at.get_slice(",", 0)
+	var step: float = 0.05
+	while v.is_on() and not (phase != "map" and v.show.phase == VistaShow.Phase[phase.to_upper()] and v.show.time >= float(at.get_slice(",", 1))):
+		game.advance(step)
+		if v.show != null and v.show.phase != VistaShow.Phase.GAZE:
+			game.present()
+	for i: int in 3:
+		game.present()
+		await process_frame
+	if phase == "map":
+		for i: int in 40:
+			game.advance(0.05)
+			game.present()
+		await process_frame
 
 
 func _frames(many: int, opt: Dictionary) -> void:

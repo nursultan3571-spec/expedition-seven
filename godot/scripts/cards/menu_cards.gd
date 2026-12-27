@@ -16,6 +16,7 @@ static func title(deck: CardDeck) -> Card:
 	c.add("Новый поход", func() -> void: deck.deal(HeroCards.starters(deck)), {"main": c.acts.is_empty()})
 	if not slots.is_empty():
 		c.add("Загрузить", func() -> void: deck.deal(load_list(deck, deck.resume)))
+	c.add("Образцы рисунков", deck.samples_asked.emit, {"note": "Новый вид: встреча, привал, бой, Белый Старец"})
 	return c.add("Правила и упрощения", func() -> void: deck.deal(rules(deck.resume)))
 
 

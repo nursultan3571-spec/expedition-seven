@@ -9,8 +9,7 @@ var _main: Node
 var _root: Control
 var _veil: ColorRect
 var _veil_mat: ShaderMaterial
-var _title: Label
-var _title_line: ColorRect
+var _title: VistaTitle
 var _bar: PanelContainer
 var _more: PanelContainer
 var _status: Label
@@ -39,20 +38,8 @@ func setup(main: Node) -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.theme = UiLook.theme()
 	add_child(_root)
-	_title = Label.new()
-	_title.add_theme_font_override("font", _display)
-	_title.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90))
-	_title.add_theme_color_override("font_shadow_color", Color(0.10, 0.07, 0.05, 0.75))
-	_title.add_theme_constant_override("shadow_offset_x", 0)
-	_title.add_theme_constant_override("shadow_offset_y", 2)
-	_title.add_theme_constant_override("shadow_outline_size", 10)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title = VistaTitle.new()
 	_root.add_child(_title)
-	_title_line = ColorRect.new()
-	_title_line.color = Color(1.0, 0.93, 0.78)
-	_title_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_title_line)
 	_build_status()
 	_build_bar()
 	_build_more()
@@ -154,17 +141,13 @@ func refresh() -> void:
 	_fast.set_pressed_no_signal(_main.fast)
 
 
-func _title_look() -> void:
-	var a: float = 0.0
+func _title_look(size: Vector2) -> void:
 	if _main.mode == _main.Mode.GAZE:
-		var v: Dictionary = _main.vista
-		_title.text = v["title"]
-		a = smoothstep(float(v["title_from"]), float(v["title_from"]) + 1.2, _main.vista_time) * (1.0 - smoothstep(float(v["title_to"]), float(v["title_to"]) + 0.9, _main.vista_time))
+		_title.present(_main.vista["title"], VistaTitle.power_at(_main.vista, _main.vista_time), size, 0.60)
 	elif _main.mode == _main.Mode.SIDE:
-		_title.text = _main.vista["title"]
-		a = smoothstep(1.8, 3.2, _main.vista_time) * (1.0 - smoothstep(6.6, 8.0, _main.vista_time))
-	_title.modulate.a = a
-	_title_line.modulate.a = a
+		_title.present(_main.vista["title"], smoothstep(1.8, 3.2, _main.vista_time) * (1.0 - smoothstep(6.6, 8.0, _main.vista_time)), size, 0.13)
+	else:
+		_title.present("", 0.0, size, 0.6)
 
 
 func present(screen: Vector2, density: float) -> void:
@@ -177,15 +160,7 @@ func present(screen: Vector2, density: float) -> void:
 	var size: Vector2 = screen / density
 	_root.scale = Vector2(density, density)
 	_root.size = size
-	_title_look()
-	var fs: int = int(clampf(size.x * 0.075, 34.0, 76.0))
-	if _title.get_theme_font_size("font_size") != fs or not _title.has_theme_font_size_override("font_size"):
-		_title.add_theme_font_size_override("font_size", fs)
-	_title.size = Vector2(size.x, fs * 1.3)
-	_title.position = Vector2(0, size.y * (0.13 if _main.mode == _main.Mode.SIDE else 0.60))
-	var tw: float = _display.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	_title_line.size = Vector2(tw * 0.55, 1.5)
-	_title_line.position = Vector2((size.x - tw * 0.55) * 0.5, _title.position.y + fs * 1.42)
+	_title_look(size)
 	_bar.size = Vector2(minf(size.x - 16.0, 860.0), 0)
 	_bar.position = Vector2((size.x - _bar.size.x) * 0.5, size.y - _bar.size.y - 14.0)
 	_more.reset_size()

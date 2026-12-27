@@ -5,9 +5,11 @@ extends Node3D
 ## Порядок рисования задан порядком слоёв в данных (render_priority), глубина не нужна.
 
 const UNIT: float = 100.0
+const SWAP_SPEED: float = 0.45   # с такой скоростью (доля высоты в секунду) камера пролетает подмену карты пейзажем
+const PARTY_GRID: int = 6        # кадров в листе героя со спины
 
 var info: Dictionary
-var region: Region
+var region: Region               # чьи рисунки
 var seconds: float = 20.0
 var origin: Vector2              # точка карты, где стоит отряд
 var _cam: Camera3D
@@ -22,14 +24,29 @@ var _birds: Array[Dictionary] = []
 var _puffs: Array[Dictionary] = []
 var _sky: ShaderMaterial
 var _ledge: ShaderMaterial
+var _back_edge: float = 1.0      # где кончается земля за спиной отряда
 var _vale: Dictionary
+var _foot: Dictionary = {}       # сколько чего было до уступа и отряда: их ставим заново на каждом месте
+
+
+## Все рисунки места: их можно загрузить заранее по одному.
+static func pictures(r: Region, v: Dictionary) -> PackedStringArray:
+	var list: PackedStringArray = []
+	for l: Dictionary in v["layers"]:
+		var id: String = {"vale": v["vale"]["tex"], "trees": "atlas", "props": "atlas_near"}.get(l["kind"], l.get("tex", ""))
+		if id == "":
+			continue
+		var plain: bool = l.has("drift") or l["kind"] == "props"      # облака и передний план без наброска
+		for p: String in [r.tex_path("map" if l.has("drift") or l["kind"] == "trees" else "vista", id)] + ([] if plain else [r.tex_path("sketch", id)]):
+			if not list.has(p):
+				list.append(p)
+	return list
 
 
 func setup(r: Region, v: Dictionary) -> void:
 	region = r
 	info = v
 	_vale = v["vale"]
-	origin = r.pos_at(float(v["s"]))
 	seconds = float((v["camera"] as Array)[-1]["t"])
 	_cam = Camera3D.new()
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
@@ -46,8 +63,24 @@ func setup(r: Region, v: Dictionary) -> void:
 			"trees": _trees(l)
 			"smoke": _smoke(l)
 			"birds": _flock(l)
-			"near": _near()
-			"props": _foreground(l)
+
+
+## Ставит отряд на уступ. at — точка карты, ground — кусок карты вокруг неё, rect — где он лежит,
+## party — листы героев со спины, spots — где кто стоит, on_road — лежит ли точка карты на дороге.
+func stand(at: Vector2, ground: Texture2D, rect: Rect2, party: Array[Texture2D], spots: Array, on_road: Callable) -> void:
+	if _foot.is_empty():
+		_foot = {"nodes": get_child_count(), "mats": _mats.size(), "order": _order}
+	for n: Node in get_children().slice(_foot["nodes"]):
+		n.free()
+	_mats.resize(_foot["mats"])
+	_order = _foot["order"]
+	for list: Array in [_follow, _fading, _heroes, _hero_shadows]:
+		list.clear()
+	origin = at
+	_near(ground, rect)
+	for l: Dictionary in info["layers"]:
+		if l["kind"] == "props":
+			_foreground(l, party, spots, on_road)
 
 
 func _mat(shader: String, params: Dictionary = {}) -> ShaderMaterial:
@@ -203,22 +236,22 @@ func _flock(l: Dictionary) -> void:
 		_birds.append({"m": m, "n": _add(_cards([{"pos": Vector3.ZERO, "rect": Rect2(-s, -s, s * 2, s * 2), "uv": Rect2(0, 0, 1.0 / 3.0, 1)}]), m), "l": l, "i": i})
 
 
-func _near() -> void:
-	var q: Array = info["near"]["rect"]
-	var a: Vector2 = (Vector2(q[0], q[1]) - origin) / UNIT
-	var b: Vector2 = a + Vector2(q[2], q[3]) / UNIT
+func _near(ground: Texture2D, rect: Rect2) -> void:
+	_back_edge = (rect.end.y - origin.y) / UNIT - 0.08
+	var a: Vector2 = (rect.position - origin) / UNIT
+	var b: Vector2 = (rect.end - origin) / UNIT
 	var arr: Array = []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(a.x, 0, a.y), Vector3(b.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(a.x, 0, b.y)])
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
 	var m: ArrayMesh = ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_ledge = _mat("vista_near", {"tex": region.tex("vista", info["near"]["tex"]), "rect": Vector4(q[0], q[1], q[2], q[3]), "origin": origin, "edge_z": info["near"]["edge_z"]})
+	_ledge = _mat("vista_near", {"tex": ground, "rect": Vector4(rect.position.x, rect.position.y, rect.size.x, rect.size.y), "origin": origin, "edge_z": info["near"]["edge_z"]})
 	_add(m, _ledge)
 
 
 ## Трава, камни и ели на уступе и сам отряд, от дальних к ближним.
-func _foreground(l: Dictionary) -> void:
+func _foreground(l: Dictionary, party: Array[Texture2D], spots: Array, on_road: Callable) -> void:
 	var tx: Texture2D = region.tex("vista", "atlas_near")
 	var rects: Dictionary = region.art["atlas_near"]["rects"]
 	var items: Array[Dictionary] = []
@@ -233,24 +266,18 @@ func _foreground(l: Dictionary) -> void:
 	for i: int in int(l["grass"]):
 		var x: float = g.randf_range(-2.6, 2.6)
 		var z: float = g.randf_range(-1.55, 0.75)
-		var on_road: bool = false
-		for s: float in range(-160, 180, 12):
-			if region.pos_at(float(info["s"]) + s).distance_to(origin + Vector2(x, z) * UNIT) < 22.0:
-				on_road = true
-				break
-		if on_road or z < float(info["near"]["edge_z"]) + 0.16 + 0.055 * x * x - 0.084 * x:
+		if on_road.call(origin + Vector2(x, z) * UNIT) or z < float(info["near"]["edge_z"]) + 0.16 + 0.055 * x * x - 0.084 * x:
 			continue
 		put.call("grass%d" % g.randi_range(0, 3), x, z, g.randf_range(0.09, 0.19), 2.2)
+	items = items.filter(func(it: Dictionary) -> bool:      # сразу за героем трава выглядит как хохолок
+		return not spots.any(func(p: Array) -> bool: return absf(it["pos"].x - float(p[0])) < 0.22 and absf(it["pos"].z - float(p[1]) + 0.25) < 0.4))
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["pos"].z < b["pos"].z)
-	var spots: Array = info["party"]
-	var names: Array = region.data["party"]
-	for i: int in names.size():
-		var big: Texture2D = load("res://art/heroes/%s_big.webp" % names[i])
-		var sm: ShaderMaterial = _mat("vista_shadow", {"tex": big})
+	for i: int in party.size():
+		var sm: ShaderMaterial = _mat("vista_shadow", {"tex": party[i]})
 		_hero_shadows.append(sm)
 		_add(_cards([_hero_card(spots[i])]), sm)
 	var from: int = 0
-	var order: Array = range(names.size())
+	var order: Array = range(party.size())
 	order.sort_custom(func(a: int, b: int) -> bool: return float(spots[a][1]) < float(spots[b][1]))
 	for i: int in order:
 		var to: int = from
@@ -258,7 +285,7 @@ func _foreground(l: Dictionary) -> void:
 			to += 1
 		_props_mesh(items.slice(from, to), tx)
 		from = to
-		var m: ShaderMaterial = _mat("vista_card", {"tex": load("res://art/heroes/%s_big.webp" % names[i]), "painted": 1.0})
+		var m: ShaderMaterial = _mat("vista_card", {"tex": party[i], "painted": 1.0})
 		_heroes.append(m)
 		_follow.append(m)
 		_add(_cards([_hero_card(spots[i])]), m)
@@ -267,7 +294,7 @@ func _foreground(l: Dictionary) -> void:
 
 func _hero_card(spot: Array) -> Dictionary:
 	var h: float = MapView.HERO_H / UNIT
-	return {"pos": Vector3(spot[0], 0, spot[1]), "rect": Rect2(-h * 0.5, -h * 0.04, h, h), "uv": Rect2(0, 0, 1.0 / 6.0, 1), "follow": 1.0}
+	return {"pos": Vector3(spot[0], 0, spot[1]), "rect": Rect2(-h * 0.5, -h * 0.04, h, h), "uv": Rect2(0, 0, 1.0 / PARTY_GRID, 1), "follow": 1.0}
 
 
 func _props_mesh(items: Array[Dictionary], tx: Texture2D) -> void:
@@ -279,8 +306,8 @@ func _props_mesh(items: Array[Dictionary], tx: Texture2D) -> void:
 	_add(_cards(items), m)
 
 
-## Плавная кривая через ключи без рывков и перелётов (монотонный кубический сплайн).
-static func spline(t: float, ts: PackedFloat32Array, vs: PackedFloat32Array) -> float:
+## Плавная кривая через ключи без рывков и перелётов (монотонный кубический сплайн). from, to — скорость на концах.
+static func spline(t: float, ts: PackedFloat32Array, vs: PackedFloat32Array, from: float = 0.0, to: float = 0.0) -> float:
 	var n: int = ts.size()
 	if t <= ts[0]:
 		return vs[0]
@@ -289,7 +316,7 @@ static func spline(t: float, ts: PackedFloat32Array, vs: PackedFloat32Array) -> 
 	var i: int = clampi(ts.bsearch(t, false) - 1, 0, n - 2)
 	var slope: Callable = func(k: int) -> float:
 		if k <= 0 or k >= n - 1:
-			return 0.0
+			return from if k <= 0 else to
 		var a: float = (vs[k] - vs[k - 1]) / (ts[k] - ts[k - 1])
 		var b: float = (vs[k + 1] - vs[k]) / (ts[k + 1] - ts[k])
 		return 0.0 if a * b <= 0.0 else 2.0 * a * b / (a + b)
@@ -300,27 +327,26 @@ static func spline(t: float, ts: PackedFloat32Array, vs: PackedFloat32Array) -> 
 	return (2 * u * u * u - 3 * u * u + 1) * vs[i] + (u * u * u - 2 * u * u + u) * m0 + (3 * u * u - 2 * u * u * u) * vs[i + 1] + (u * u * u - u * u) * m1
 
 
-func _key(t: float, pick: Callable) -> float:
+func _key(t: float, pick: Callable, from: float = 0.0, to: float = 0.0) -> float:
 	var ts: PackedFloat32Array = []
 	var vs: PackedFloat32Array = []
 	for k: Dictionary in info["camera"]:
 		ts.append(float(k["t"]))
 		vs.append(pick.call(k))
-	return spline(t, ts, vs)
+	return spline(t, ts, vs, from, to)
 
 
 func show_at(t: float, clock: float, screen: Vector2) -> void:
 	var tall: float = clampf(1.15 - screen.x / screen.y, 0.0, 0.7)     # на вертикальном экране угол шире
 	var fov: float = _key(t, func(k: Dictionary) -> float: return float(k["fov"])) + tall * 34.0
 	var top: float = map_view(info, screen) / UNIT * 0.5 / tan(deg_to_rad(fov * 0.5))   # высота, с которой вид совпадает с картой
-	var pos: Vector3 = Vector3(_key(t, func(k: Dictionary) -> float: return float(k["pos"][0])), _key(t, func(k: Dictionary) -> float: return float(k["pos"][1]) if float(k["pos"][1]) > 0.0 else top), _key(t, func(k: Dictionary) -> float: return float(k["pos"][2])))
+	var pos: Vector3 = Vector3(_key(t, func(k: Dictionary) -> float: return float(k["pos"][0])), _key(t, func(k: Dictionary) -> float: return top * float(k["fall"]) if k.has("fall") else float(k["pos"][1]), -SWAP_SPEED * top, SWAP_SPEED * top), _key(t, func(k: Dictionary) -> float: return float(k["pos"][2])))
 	pos.x *= 1.0 - tall
 	var pitch: float = deg_to_rad(_key(t, func(k: Dictionary) -> float: return float(k["pitch"])))
 	# нижний край кадра не должен выйти за ближний край земли (вертикальный экран)
 	var low: float = pitch + deg_to_rad(fov * 0.5)
 	if low > 0.05 and low < 1.2:
-		var back: float = (float(info["near"]["rect"][1]) + float(info["near"]["rect"][3]) - origin.y) / UNIT - 0.08
-		pos.z = minf(pos.z, back + pos.y / tan(low))
+		pos.z = minf(pos.z, _back_edge + pos.y / tan(low))
 	_cam.fov = fov
 	_cam.position = pos
 	_cam.rotation = Vector3(-pitch, 0, 0)
@@ -341,7 +367,7 @@ func show_at(t: float, clock: float, screen: Vector2) -> void:
 	for d: Dictionary in _drift:
 		(d["m"] as ShaderMaterial).set_shader_parameter("drift", (t - 8.0) * float(d["v"]))
 	for i: int in _heroes.size():
-		var f: float = float(int(fposmod(clock * 1.8 / TAU + i * 0.31, 1.0) * 6.0) % 6) / 6.0
+		var f: float = float(int(fposmod(clock * 1.8 / TAU + i * 0.31, 1.0) * PARTY_GRID) % PARTY_GRID) / PARTY_GRID
 		_heroes[i].set_shader_parameter("uv_shift", Vector2(f, 0))
 	for b: Dictionary in _birds:
 		var l: Dictionary = b["l"]

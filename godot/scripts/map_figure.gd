@@ -2,7 +2,7 @@ class_name MapFigure
 extends RefCounted
 ## Фигурка на карте: рисунок, тень по солнцу и просвет, когда её закрыло горой или елью. Создаёт MapView.figure().
 
-const PX: float = 41.3 / 168.0   # точек карты в одной точке листа, у всех листов рисунок одного масштаба
+const PX: float = 41.3 / 168.0   # точек карты в одной точке листа, dense — во сколько раз лист плотнее
 
 var pos: Vector2
 var visible: bool = true:
@@ -13,9 +13,11 @@ var visible: bool = true:
 
 var _parts: Array[Sprite2D] = []
 var _cols: int
+var _px: float
 
 
-func _init(sheet: Texture2D, grid: Vector2i, foot: float, parts: Array[Sprite2D]) -> void:
+func _init(sheet: Texture2D, grid: Vector2i, foot: float, dense: float, parts: Array[Sprite2D]) -> void:
+	_px = PX / dense
 	_cols = grid.x
 	_parts = parts
 	var cell: Vector2 = sheet.get_size() / Vector2(grid)
@@ -31,7 +33,7 @@ func pose(at: Vector2, frame: int, flip: bool, size: float = 1.0) -> void:
 	pos = at
 	for s: Sprite2D in _parts:
 		s.position = at
-		s.scale = Vector2.ONE * PX * size
+		s.scale = Vector2.ONE * _px * size
 		s.flip_h = flip
 		s.frame = frame
 

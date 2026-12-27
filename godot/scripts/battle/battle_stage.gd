@@ -1,7 +1,7 @@
 class_name BattleStage
 extends Control
 ## Бой на экране: бойцы, полосы здоровья, числа и титры. Ход боя считает Battle, здесь только показ и темп.
-## Отрисовка образца из HTML-демки: свои слева, враги справа, стрелки во втором ряду.
+## Свои слева, враги справа, стрелки во втором ряду. За бойцами — картина местности (SceneryView), если её дали.
 
 signal finished
 signal sounded(what: String)
@@ -9,12 +9,19 @@ signal sounded(what: String)
 const SPEEDS: Array[int] = [1, 2, 4]
 const AFTER: float = 1.5         # сколько ещё смотрим на поле после конца
 const FLIGHT: float = 0.22
+const MAN: float = 1.2           # точек интерфейса в единице фигурки при _k = 1
 const BIG: Array[String] = ["boar", "stone"]
 
 var battle: Battle
 var speed: int = 1
-var tint: Color = Color.WHITE    # свет часа
+var light: Daylight = Daylight.new()
 var top: float = 60.0            # ниже часов и кнопок
+var picture: SceneryView:        # местность за бойцами
+	set(v):
+		picture = v
+		v.show_behind_parent = true
+		add_child(v)
+		move_child(v, 0)
 
 var _view: Dictionary[BattleUnit, Dictionary] = {}      # sheet, place, swing, flash, ward, gone
 var _marks: Array[Dictionary] = []                      # числа и выстрелы в полёте
@@ -145,16 +152,20 @@ func _number(u: BattleUnit, text: String, color: Color) -> void:
 func place(screen: Vector2, header: float) -> void:
 	size = screen
 	top = header
-	_k = clampf(minf(screen.x / 620.0, screen.y / 430.0), .86 if screen.y > screen.x else .62, 1.9)      # на телефоне места в высоту хватает
+	_k = clampf(minf(screen.x / 620.0, screen.y / 430.0), 1.08 if screen.y > screen.x else .62, 1.9)      # на телефоне места в высоту хватает
 	_caption.size = Vector2(minf(screen.x - 24.0, 700.0), 60)
 	_caption.position = Vector2((screen.x - _caption.size.x) * .5, header + 6.0)
+	if picture != null:
+		picture.size = screen
+		var k: float = _k * MAN / Scenery.MAN
+		picture.place(screen.y * .68 - Scenery.FULL * k, k, screen.x * .5)
 	_row.reset_size()
 	_row.position = Vector2((screen.x - _row.size.x) * .5, screen.y - _row.size.y - 14.0)
 
 
 func _spot(u: BattleUnit) -> Vector2:
 	var v: Dictionary = _view[u]
-	var sp: float = clampf(size.x / 760.0, .5, 1.6)
+	var sp: float = clampf(size.x / 760.0, .57, 1.6)
 	var row: int = v["at"] % 3
 	var many: int = v["of"]
 	var out: float = 215.0 if u.back else 74.0 + int(v["at"] / 3) * 78.0
@@ -163,7 +174,8 @@ func _spot(u: BattleUnit) -> Vector2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(tint.r * .42, tint.g * .34, tint.b * .24, .50))
+	if picture == null:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(light.tint.x * .42, light.tint.y * .34, light.tint.z * .24, .50))
 	var all: Array = _view.keys()
 	all.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return _spot(a).y < _spot(b).y)
 	for u: BattleUnit in all:
@@ -197,7 +209,7 @@ func _draw_unit(u: BattleUnit) -> void:
 		p = _spot(u.helps) + Vector2(24 * _k, 3)
 	if not u.back:
 		p.x += sin(v["swing"] * PI) * 32.0 * clampf(size.x / 760.0, .5, 1.6) * (-1.0 if u.foe else 1.0)
-	var color: Color = tint.lerp(Color.WHITE, .45)
+	var color: Color = Color(light.tint.x, light.tint.y, light.tint.z).clamp().lerp(Color.WHITE, .45)
 	color = color.lerp(Color(1.0, .55, .45), v["flash"] * .55)
 	color.a = (1.0 - gone / .8) if u.foe else (.6 if u.safe_t > 0.0 else 1.0)
 	var cell: Rect2
@@ -205,7 +217,7 @@ func _draw_unit(u: BattleUnit) -> void:
 	var foot: float
 	if u.foe:
 		cell = LookSheet.foe_cell(8 + LookSheet.swing(v["swing"]) if v["swing"] > .02 else LookSheet.foe_idle(_t + u.index * 1.3, u.art))
-		k = _k * 1.12 / 1.9
+		k = _k * 1.12 / LookSheet.FOE_UNIT
 		foot = LookSheet.FOE_FOOT
 	else:
 		var f: int = LookSheet.idle(_t + u.index * 1.1)
@@ -216,12 +228,14 @@ func _draw_unit(u: BattleUnit) -> void:
 		elif v["swing"] > .02:
 			f = LookSheet.SWING + LookSheet.swing(v["swing"])
 		cell = LookSheet.hero_cell(f)
-		k = _k * 1.2 / 2.1
+		k = _k * MAN / LookSheet.HERO_UNIT
 		foot = LookSheet.HERO_FOOT
-		draw_set_transform(p, 0.0, Vector2(1.0, .3))
-		draw_circle(Vector2.ZERO, 22.0 * _k, Color(.08, .05, .03, .28))
-		draw_set_transform(Vector2.ZERO)
-	draw_texture_rect_region(v["sheet"], Rect2(p - Vector2(cell.size.x * .5, cell.size.y * foot) * k, cell.size * k), cell, color)
+	var body: Rect2 = Rect2(-Vector2(cell.size.x * .5, cell.size.y * foot) * k, cell.size * k)
+	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, -Scenery.shadow_way(light), p))      # тень того же рисунка, положенная набок
+	draw_texture_rect_region(v["sheet"], body, cell, Color(.10, .07, .14, (.42 - .26 * light.night) * color.a))
+	draw_set_transform(p)
+	draw_texture_rect_region(v["sheet"], body, cell, color)
+	draw_set_transform(Vector2.ZERO)
 	if not (u.foe and u.st == BattleUnit.DEAD):
 		_draw_bars(u, p)
 	if v["ward"] > 0.0:

@@ -8,6 +8,8 @@ static func scene(deck: CardDeck, id: String) -> Card:
 	var e: Dictionary = s.meetings.scenes[id]
 	var c: Card = Card.new(e["title"], s.meetings.text_of(id, s))
 	c.voice = s.meetings.voice_of(id, s)
+	if Scenery.can_paint(e["props"]):
+		c.picture = picture.bind(s, id)
 	if e.has("fight"):
 		c.block(func() -> Control: return DangerView.new(s.party, e["fight"]))
 	for q: Dictionary in s.meetings.options(id, s):
@@ -25,6 +27,16 @@ static func scene(deck: CardDeck, id: String) -> Card:
 				deck.deal(outcome(deck, s.decide(id, i))),
 			{"note": ". ".join(notes), "tag": (q["hero"] as Hero).name if q["hero"] != null else "", "off": q["poor"]})
 	return c
+
+
+## Картина встречи: местность, предметы, отряд и противники.
+static func picture(s: JourneyState, id: String) -> Control:
+	var e: Dictionary = s.meetings.scenes[id]
+	var p: Scenery = Scenery.new(s.meetings.ground_of(id, s), e["props"])
+	p.party(s.party.heroes)
+	if e.has("fight"):
+		p.group((Battle.data()["groups"][e["fight"]] as Array).map(func(f: String) -> String: return Battle.data()["foes"][f]["art"]))
+	return SceneryView.new(p, s.hour_of_day(), true)
 
 
 ## r — то, что вернули JourneyState.decide или Session.fight_over.

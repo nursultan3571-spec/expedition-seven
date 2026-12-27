@@ -16,12 +16,12 @@ var saves: SaveStore
 var live: bool = false           # поход идёт; иначе на экране заставка
 var chosen: String = ""          # дорога, выбранная на развилке, но ещё не начатая
 var battle: Battle               # бой, который сейчас на экране
+var scene: String = ""           # встреча, из-за которой он идёт
 var report: BattleReport         # отчёт последнего боя
 var records: Dictionary = {"runs": 0, "ends": {}, "roads": {}, "scenes": {}}
 var view_state: Callable         # показ может приложить к записи своё: что открыто на карте
 var loaded_view: Dictionary = {} # это же при загрузке, доступно во время began
 
-var _scene: String = ""          # из-за какой сцены бой
 var _option: int = 0
 
 
@@ -122,16 +122,16 @@ func choose(road: String) -> void:
 
 # ---- бой ----
 
-func fight(scene: String, option: int) -> void:
-	_scene = scene
+func fight(id: String, option: int) -> void:
+	scene = id
 	_option = option
-	battle = state.fight(scene)
+	battle = state.fight(id)
 	fight_began.emit()
 
 
 ## Бой досмотрен. Возвращает исход сцены для карточки, пустой — если отряд погиб.
 func fight_over() -> Dictionary:
-	var r: Dictionary = state.end_fight(battle, _scene, _option)
+	var r: Dictionary = state.end_fight(battle, scene, _option)
 	battle = null
 	report = r["report"]
 	fight_ended.emit()

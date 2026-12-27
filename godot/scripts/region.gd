@@ -88,6 +88,26 @@ func _load_wide() -> void:
 	for i: int in range(3, trees.size(), 4):
 		trees[i] *= 0.01
 	(data["massifs"] as Array).append_array(s["massifs"])
+	for v: Dictionary in data["vistas"]:
+		vistas.append(v)
+		for road_id: String in v["roads"]:
+			_clear(ledge(v, road_id), v2(v["clear"]))
+
+
+## Место на дороге, где раскрывается особое место v.
+func ledge(v: Dictionary, road_id: String) -> Vector2:
+	return roads[road_id].pos_at(float(v["roads"][road_id]) * roads[road_id].length)
+
+
+## Убирает лес и мелкие холмы вокруг точки: перед раскрытием на карте остаётся одна земля.
+func _clear(at: Vector2, half: Vector2) -> void:
+	var left: PackedFloat32Array = []
+	for i: int in range(0, trees.size(), 4):
+		if absf(trees[i] - at.x) > half.x or absf(trees[i + 1] - at.y - 30.0) > half.y:
+			left.append_array(trees.slice(i, i + 4))
+	trees = left
+	data["massifs"] = (data["massifs"] as Array).filter(func(m: Dictionary) -> bool:
+		return float(m["height"]) > 130.0 or absf(float(m["x"]) - at.x) > half.x + 90.0 or absf(float(m["y"]) - at.y - 60.0) > half.y + 60.0)
 
 
 ## Рисунок края. Общие с другим краем рисунки перечислены в art["shared"]: имя → папка.

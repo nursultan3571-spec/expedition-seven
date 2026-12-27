@@ -6,6 +6,8 @@ extends CanvasLayer
 const SAY_SECONDS: float = 4.6
 
 var cards: CardView
+var bare: bool = false           # без часов и кнопок: сверху чужая панель высотой top
+var top: float = 0.0
 
 var _game: Journey
 var _root: Control
@@ -24,6 +26,8 @@ var _menu: Button
 var _rise: Button
 var _fps: Label
 var _say: Label
+var _title: VistaTitle
+var _hush: float = 0.0           # во время раскрытия часов и кнопок нет
 var _say_left: float = 0.0
 var _screen: Vector2 = Vector2(1280, 760)
 var _density: float = 1.0
@@ -50,6 +54,8 @@ func setup(game: Journey) -> void:
 	_say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_say.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_say)
+	_title = VistaTitle.new()
+	_root.add_child(_title)
 	_rise = UiLook.button("Поднять отряд", func() -> void: _game.session.state.get_up())
 	_rise.visible = false
 	_root.add_child(_rise)
@@ -115,6 +121,19 @@ func add_stage(stage: BattleStage) -> void:
 	_root.move_child(stage, 0)
 
 
+## Картина привала: над картой, под всем остальным.
+func add_picture(p: Control) -> void:
+	_root.add_child(p)
+	_root.move_child(p, 0)
+
+
+## Свободное место между часами и карточкой, в точках интерфейса.
+func free_area() -> Rect2:
+	var size: Vector2 = _screen / _density
+	var from: float = header() / _density
+	return Rect2(0, from, size.x, maxf(size.y * 0.25, size.y - from - maxf(cards.covered(), _rise.size.y + 36.0 if _rise.visible else 0.0)))
+
+
 ## Блоки для карточки меню: громкость и кадры в секунду.
 func menu_blocks() -> Array[Callable]:
 	return [_volume_block, _fps_block]
@@ -150,6 +169,8 @@ func covered() -> float:
 
 ## Сколько точек экрана сверху занято часами и кнопками.
 func header() -> float:
+	if bare:
+		return top * _density
 	return (maxf(_tools.position.y + _tools.size.y, _status_box.position.y + _status_box.size.y) + 6.0) * _density if _tools.visible or _status_box.visible else 0.0
 
 
@@ -170,8 +191,13 @@ func present(screen: Vector2, density: float) -> void:
 	var game: Session = _game.session
 	var st: JourneyState = game.state
 	var asleep: bool = st.camp != null and st.camp.asleep
-	_status_box.visible = game.live
-	_tools.visible = game.live and game.battle == null and not asleep
+	var show: VistaShow = _game.vista.show
+	var watching: bool = show != null and show.is_on()
+	_hush = move_toward(_hush, 1.0 if watching and show.phase != VistaShow.Phase.RISE else 0.0, get_process_delta_time() * 2.5)
+	_title.present(show.info["title"] if watching else "", VistaTitle.power_at(show.info, show.time) if watching and show.phase == VistaShow.Phase.GAZE else 0.0, size, 0.60)
+	_status_box.visible = game.live and _hush < 1.0 and not bare
+	_tools.visible = game.live and not bare and game.battle == null and not asleep and _hush < 1.0
+	_tools.modulate.a = 1.0 - _hush
 	if game.live:
 		_fill_status(st)
 	_menu.disabled = not _game.deck.is_free()
@@ -186,10 +212,10 @@ func present(screen: Vector2, density: float) -> void:
 	cards.visible = cards.card != null and not _game.overview
 	# высокая карточка закрывает часы и кнопки целиком, а не наполовину
 	var free: float = 0.0 if cards.reaches(_status_box.position.y + _status_box.size.y) else 1.0
-	_status_box.modulate.a = free
+	_status_box.modulate.a = free * (1.0 - _hush)
 	_tools.visible = _tools.visible and free > 0.0
 	_say_left = maxf(0.0, _say_left - get_process_delta_time())
-	_say.modulate.a = smoothstep(0.0, 0.7, _say_left) * (1.0 - smoothstep(SAY_SECONDS - 0.5, SAY_SECONDS, _say_left)) if st.mode == JourneyState.Mode.ROAD and cards.card == null and game.battle == null else 0.0
+	_say.modulate.a = smoothstep(0.0, 0.7, _say_left) * (1.0 - smoothstep(SAY_SECONDS - 0.5, SAY_SECONDS, _say_left)) if st.mode == JourneyState.Mode.ROAD and cards.card == null and game.battle == null and not watching else 0.0
 	_say.size = Vector2(minf(size.x - 32.0, 620.0), 70)
 	_say.position = Vector2((size.x - _say.size.x) * 0.5, size.y - _say.size.y - 26.0)
 

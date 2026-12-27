@@ -37,7 +37,7 @@ void fragment() {
 	vec3 hz = g_haze * mix(g_tint, vec3(1), .35);
 	c = mix(c, hz, clamp(haze + haze_low * smoothstep(.45, .0, up), 0., 1.));
 	if (painted < .5) {
-		vec3 pap = paper_lit(paper(vec2(p.x, p.y) * 34. + p.z * 9.)) * (1. - .035 * smoothstep(-70., -10., p.z));
+		vec3 pap = paper_dim(paper(vec2(p.x, p.y) * 34. + p.z * 9.)) * (1. - .035 * smoothstep(-70., -10., p.z));
 		c = bleed(c, pap, texture(sketch, UV).r, wash_r(p), vec2(p.x + p.z * 1.7, p.y) * 24.).rgb;
 	}
 	ALBEDO = lin(c);
