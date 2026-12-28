@@ -1,0 +1,90 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Союз народов • Атлас Кайроса</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172e30;color:#f6e7c8;font:15px/1.45 system-ui}header,nav,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{padding:14px 3%;border-bottom:1px solid #ffffff29}h1,h2{font:normal 29px Georgia;margin:0 0 5px}h1{margin:0 auto 0 0}small{font: bold 11px system-ui;letter-spacing:2px;color:#dbb578}button,select{font:inherit;cursor:pointer;padding:8px 11px;border:1px solid #96876288;border-radius:6px;background:#254447;color:inherit}button:hover,button.on,select{background:#ebcb92;color:#263832}main{display:grid;grid-template-columns:1fr 340px}#view{height:calc(100dvh - 128px);min-height:500px;position:relative;background:#e4d3a6;overflow:hidden}svg{width:100%;height:100%;touch-action:none;display:block;user-select:none}nav{position:absolute;left:10px;bottom:12px}nav button{box-shadow:0 2px 6px #35291455}aside{padding:22px;background:#20393a;max-height:calc(100dvh - 128px);overflow:auto}aside p{margin:10px 0 15px}aside button{display:block;width:100%;text-align:left;margin:5px 0;font-size:14px}hr{border:0;border-top:1px solid #ffffff26;margin:18px 0}footer{padding:12px 3%;font-size:13px;gap:18px}text{font:600 15px Georgia;fill:#392d24;paint-order:stroke;stroke:#f6e8c6;stroke-width:4;stroke-linejoin:round;text-anchor:middle}.area{letter-spacing:4px;font:italic 16px Georgia;fill:#58422e;stroke:#ecdcb8;stroke-width:3px}.spot{cursor:pointer}.spot:hover text,.selected text{fill:#a13b21;font-weight:bold}.spot:hover circle{stroke:#b34d21}.note{color:#e6c38d}.mini{font-size:13px;color:#b7cec6}#trail{font-size:13px} @media(max-width:810px){main{display:block}#view{height:55dvh;min-height:345px}aside{max-height:none;padding:15px}header{padding:9px}h1{font-size:23px}button,select{font-size:13px}footer{gap:7px}}
+</style>
+<header><small>КАЙРОС　/　А</small><h1>Союз народов</h1><select id=season aria-label="Состояние края"><option>Обычные дни</option><option>Паводок Велы</option><option>Соляной караван</option><option>Сбор винограда</option></select><button id=tracks>Тропы ✓</button><button id=newrun>Сначала</button></header>
+<main><div id=view><svg id=map xmlns="http://www.w3.org/2000/svg" aria-label="Карта дорог Союза"><defs>
+<radialGradient id=sand><stop stop-color="#d39951"/><stop offset="1" stop-color="#edc77d" stop-opacity="0"/></radialGradient>
+<radialGradient id=grass><stop stop-color="#94a878"/><stop offset="1" stop-color="#afbd84" stop-opacity="0"/></radialGradient>
+<pattern id=paper width="320" height="320" patternUnits="userSpaceOnUse"><filter id=noise><feTurbulence baseFrequency=".44" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#noise)" opacity=".25"/></pattern>
+<g id=house stroke="#614637" stroke-width="1"><path d="M-8 0V-10H8V0Z" fill="#f7daa1"/><path fill="#af5738" d="M-11-9L-6-16H5L11-9Z"/><path d="M-2 0v-6h4v6" fill="#6c5140"/></g>
+<g id=tree stroke="#455a42"><path d="M0 3V-10"/><path d="M0-18L-6-4L-3-5L-8 0L0-2L7 0L4-6L6-5Z" fill="#72845f"/></g>
+<g id=peak stroke="#806c51"><path fill="#d2bf98" d="M-30 0L-13-17L-4-35L1-32L5-39L19-15L34 1"/><path fill="#988b70" stroke="none" d="M5-38L18-15L33 1L10-8L13-5L0-16Z"/><path fill="none" d="M-19-7L-5-23L-3-19L3-29M12-19L22-6M9-17L16-7"/></g></defs><g id=base></g><g id=ways></g><g id=places></g></svg>
+<nav><button onclick="zoom(.77)">＋</button><button onclick="zoom(1.3)">−</button><button onclick="fit()">Весь край</button></nav></div>
+<aside id=panel></aside></main>
+<footer>━━ Тракт　 ┄┄ Тропа　 <span class=note>◆ Выход</span>　 ● Текущий привал　 Походный путь отмечен красным <span class=mini>Эскиз 0.2 · Нажмите на место для описания. Перетаскивайте карту.</span></footer>
+<script>
+const $=id=>document.getElementById(id),svg=$('map')
+let seed=57,r=()=> (seed=seed*16807%2147483647)/2147483647
+const P=[
+[485,702,'Вельмар','У южного моста на Площади дорог укладывают огромную карту из дорожных полотен. На одном полоса синей шерсти внезапно обрывается посреди поля. Ткачиха ждёт вестей о новом русле. Палата выдаёт грамоту и припасы.'],
+[451,594,'Белый мост','Под мостом проходят лодки с целыми домами на палубе. На Ярмарочном лугу можно найти людей, которые помнят, куда уходил каждый из них.'],
+[300,646,'Гончарный спуск','На глиняных кувшинах под глазурью — крошечные планы дорог к колодцам. Здесь можно увидеть западный путь до выбора тракта.'],
+[219,492,'Колодцы Зара','Здесь платят за тень и стойло. Вода для пешего путника бесплатна. Нарра ищет караван, который три дня назад должен был сменить караул.'],
+[104,347,'Разлом Кадара','Из стен над пустой дорогой торчат деревянные балки. Раньше по ним шёл желоб с водой. По ночам в сухом камне слышен стук.'],
+[212,206,'Сухая гавань','Земля бела от соли. Корабельные лебёдки вытягивают повозки на уступ. Сегодня на канатах висит целый постоялый двор.'],
+[125,93,'Тар-Вель','01 · Песчаный край. На том конце дороги упряжки меняют на вьючных животных. На закате соль светится дольше песка.'],
+[427,396,'Кривая переправа','Западный берег. Дом паромщика на высоких сваях, а контора привязана к причалу. Отсюда видно, куда ушёл старый тракт.'],
+[557,334,'Старое русло','В сухой траве стоят воткнутые в землю вёсла. Так отмечены могилы тех, кто обещал довезти чужую весть и не успел.'],
+[548,190,'Вышка над порогами','Бран различает огни по длине пауз. С дальней вышки сегодня отвечают точно в срок, хотя лестница к ней сорвана. Узкий мостик через Велу у самого поста.'],
+[724,540,'Орена','Виноделы спорят о том, на каком языке петь первый куплет. Дети уже затянули все три разом. На верхних террасах ночуют семьи из леса.'],
+[868,416,'Каменные арки','Мельничный лоток уходит под скалу. Высоко над ним, куда местные козы не добираются, свежая шерсть на выступах.'],
+[754,281,'Холм Ветров','Под аркадой обители сушатся узкие полотна. Эльфийская хранительница вынимает из шва красную нить. Кто-то распустил отметку об опасности.'],
+[929,198,'Эларин','На голом плато видны оба пути. На далёком склоне попутчик, которого вы с утра принимали за пастуха, в третий раз останавливается одновременно с вами.'],
+[813,91,'Мост Сильвен','02 · Серебряные кроны. За мостом кроны огромных деревьев закрывают небо. Стража спрашивает, сколько стад вы видели внизу.'],
+[642,667,'Три печи','В одной печи пекут хлеб для горожан, в другой — сухари на продажу. Третью каждый вечер топят для тех, кто вернулся без денег.'],
+[334,282,'Меловой двор','Постоялый двор давно пустует. Внутри стоит стол на сорок человек, но вся посуда собрана и пронумерована для перевозки.'],
+[624,448,'Плотина','По мельничной плотине ещё ходят пешком. В воде покачиваются три лодки с разобранными стенами и ярко-синими ставнями.'],
+[435,118,'Звонница','Тропа заканчивается над порогами. Внизу под брызгами видна верхушка колокола. На другом берегу стоит пустая рама. Отсюда нет дороги в 04.'],
+[320,463,'Сад на солончаках','Цветущие груши на горькой земле. Под садом проходит глиняная труба. На земле у лопнувшего стыка — следы босых детских ног.']]
+const E=[
+[0,1,5,'459 677 492 646 452 629 455 612'],[0,2,6,'434 715 408 676 348 688'],[2,3,9,'268 615 272 568 219 546'],[1,3,11,'398 555 336 566 278 515'],[3,5,15,'184 440 195 397 158 337 178 280'],[5,6,8,'183 185 180 122 137 119'],[1,7,10,'395 546 397 496 444 449'],[7,16,8,'382 382 350 340'],[16,5,8,'281 288 275 235'],[7,17,9,'477 401 517 430 580 424'],[17,10,7,'677 465 660 518'],[0,15,7,'567 687 589 712'],[15,10,7,'624 628 705 590'],[10,12,14,'775 493 752 441 786 375 739 335'],[12,14,11,'708 224 765 179 744 140'],[3,4,8,'140 476 155 420 89 404',1],[4,5,7,'83 297 121 275 133 229',1],[3,19,5,'271 455',1],[19,7,6,'369 473 371 418',1],[16,9,11,'346 219 414 206 437 170 488 189',1],[9,18,5,'522 138 472 156',1],[9,12,11,'602 224 661 207 668 271',1],[9,8,8,'589 233 533 269',1],[8,17,7,'542 376 610 387',1],[8,12,10,'617 295 699 328',1],[10,11,8,'801 550 844 501',1],[11,13,12,'941 374 896 318 956 269',1],[13,14,7,'864 167 897 118',1],[12,13,10,'799 261 843 279',1],[1,17,10,'526 567 546 497 606 511',1],[19,16,9,'285 398 315 351',1],[15,11,16,'756 641 871 573 899 497',1]]
+function path(d,c,w,dash=''){return '<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'"/>'}
+function line(a){let d='M'+a[0]+' '+a[1];for(let i=2;i<a.length-2;i+=2)d+=' Q'+a[i]+' '+a[i+1]+' '+(a[i]+a[i+2])/2+' '+(a[i+1]+a[i+3])/2;return d+' L'+a.slice(-2).join(' ')}
+const label=(x,y,t,c='')=>'<text x="'+x+'" y="'+y+'" class="'+c+'">'+t+'</text>',use=(n,x,y,z=1)=>'<use href="#'+n+'" transform="translate('+x+' '+y+') scale('+z+')"/>'
+let b='<rect x="-2000" y="-2000" width="5000" height="5000" fill="#e9d8b2"/><ellipse cx="44" cy="321" rx="388" ry="508" fill="url(#sand)"/><ellipse cx="527" cy="634" rx="540" ry="453" fill="url(#grass)"/>'
+for(let i=0;i<145;i++){let x=r()*228-30,y=r()*530+40;b+=path('M'+x+' '+y+'q13 -9 31 -4q-13 -1 -15 4','#ac7546',.6)}
+for(let [x,y,n] of [[905,344,24],[319,124,19],[102,392,10],[1022,591,19],[694,172,9],[481,38,10],[94,713,13],[840,708,8]]){
+for(let j=0;j<n;j++)b+=use('peak',x+r()*157-78,y+(j/n-.5)*180,.4+r()*.95)}
+for(let [x,y,n] of [[766,12,92],[939,47,146],[550,561,47],[366,604,29],[646,337,27],[808,461,17],[323,367,13],[661,746,34],[116,580,25]])for(let j=0;j<n;j++)b+=use('tree',x+r()*140-70,y+92*j/n-46,.4+r()*.79)
+for(let [x,y] of [[359,721],[567,648],[724,583],[699,496],[473,548],[269,562],[833,536],[401,648]])for(let j=0;j<29;j++){let a=x+r()*96-48,c=y+r()*75-38;b+='<rect x="'+a+'" y="'+c+'" width="19" height="9" transform="rotate(-21 '+a+' '+c+')" fill="'+['#bea95f','#86985f','#cd9e64'][j%3]+'" opacity=".58" stroke="#e9d8b2"/>'}
+for(let a of [[485,702,467,760,454,836],[300,646,205,653,150,601,-100,579],[125,93,121,56,42,-50],[813,91,859,46,831,-30],[642,667,694,707,756,775,1212,852]])b+=path(line(a),'#a88c63',3)
+let river='M720 883 C610 808 546 826 542 729 S424 639 451 594 S521 538 479 498 S519 432 427 396 S522 319 491 258 S587 221 548 190 S515 151 532 128 L516 109 529 82 505 68 519 47 484 -60'
+let brook='M1014 34 Q948 96 838 83 Q782 91 818 133 C870 211 748 320 868 416 Q819 495 752 477 Q653 399 624 448 Q528 475 464 463'
+b+=path(river,'#718f87',16)+path(river,'#76a9b2',12)+path(river,'#cee4cb',1.6,'12 6')+path(brook,'#669aa7',6)+path(brook,'#b1d3c8',2)+path('M427 396 Q396 337 557 334 Q498 264 491 258','#669aa7',2,'4 6')
+for(let i=0;i<32;i++)b+=use('house',480+r()*62-31,676+i*1.7,.5+r()*.42)
+b+='<rect x="-100" y="-100" width="1300" height="1050" fill="url(#paper)"/>'
+for(let [x,y,t] of [[130,36,'01 · Песчаный край'],[807,34,'02 · Серебряные кроны'],[329,79,'Соляной кряж'],[140,572,'Западные сады'],[545,517,'Вела'],[470,54,'Пороги'],[875,636,'Террасы Орены'],[345,765,'К столице ↓'],[984,108,'↑ С']])b+=label(x,y,t,'area')
+for(let [u,v,k] of [[538,693,-10],[451,594,22],[548,190,0],[813,91,80],[868,416,-20],[624,448,40],[753,477,105]])b+='<g transform="translate('+u+' '+v+') rotate('+k+')">'+path('M-16 0H16','#583d2b',12)+path('M-16 0H16','#edca91',8)+'</g>'
+$('base').innerHTML=b
+let route=[0],show=true,S=0,sel=0
+const changes=[{}, {7:'Паром унесло. На месте причала Нарра принимает посылки для отрезанных хуторов.',1:'Толпа у перил следит за домом, плывущим вниз по течению. Переправа ниже закрыта.',8:'Вода снова в старом русле. С берега видны застрявшие в ветвях дорожные полотна.',17:'Один шлюз сорван. Перейти плотину к старому руслу нельзя.',11:'За завесой воды слышен колокол затопленной часовни.'},{3:'Обоз занял все теневые навесы. Дети несут по рядам кувшины с именами колодцев.',5:'Соляные телеги встали. Артель спорит, кого тянуть наверх до темноты — последний дом или обоз с хлебом.',4:'Сверху сыплется соль. По скале карабкаются воры с пустыми мешками.',16:'Под окнами слышен стук. На рассвете здесь начнут разбирать последнюю стену.'},{10:'У каждой семьи недостаёт пары рук. В первый раз песню начинают дети беженцев.',15:'Сюда привезли первый сок нового урожая. Пекари несут лепёшки в долину.',12:'Площадь пуста. Хранительница ушла вниз встречать родных.',11:'Пастухи покинули летние стоянки. Между камней не осталось ни одной овцы.'}]
+const exits=[6,14],end=i=>exits.includes(i),last=()=>route.at(-1),edge=(a,b)=>E.find(e=>e[0]==a&&e[1]==b||e[1]==a&&e[0]==b),closed=e=>S==1&&[E[9],E[23]].includes(e),cost=e=>e[2]+(S==2&&e===E[4]?4:S==3&&e===E[12]?2:S==1&&e[4]?2:0)
+function draw(){
+let a=last(),w=S==1?path(river,'#74aec177',36)+path('M427 396 Q396 337 557 334 Q498 264 491 258','#71a7b6',10):''
+E.forEach(e=>{let [i,j,,v,t]=e,done=route.some((k,m)=>m&&edge(route[m-1],k)===e),d=line([...P[i].slice(0,2),...v.split(' ').map(Number),...P[j].slice(0,2)])
+if(t&&!show&&!done)return
+w+=path(d,'#fae9c578',t?4:7)+path(d,closed(e)?'#777':done?'#ba3b20':t?'#7d4f2b':'#75482a',done?5:t?2.3:3.6,closed(e)?'2 7':t?'5 5':'')
+if(closed(e))w+=label((P[i][0]+P[j][0])/2,(P[i][1]+P[j][1])/2,'✕')
+})
+$('ways').innerHTML=w
+$('places').innerHTML=P.map(([x,y,n],i)=>'<g class="spot '+(i===sel?'selected':'')+'" transform="translate('+x+' '+y+')" onclick="pick('+i+')">'+(i===a||sel===i?'<circle r="21" fill="#fff3a88a" stroke="'+(i===a?'#126154':'#c25634')+'" stroke-width="3"/>':'')+(changes[S][i]?'<circle cx="15" cy="-16" r="6" fill="#c06121" stroke="white"/>':'')+(end(i)?'<path d="M0-14L14 0L0 14L-14 0Z" fill="#8b382b" stroke="#fff3dd" stroke-width="3"/>':i===a?'<circle r="10" fill="#166459" stroke="white" stroke-width="3"/>':[4,8,11,13,18,19].includes(i)?'<circle r="6" fill="#68492e" stroke="#fff1ce" stroke-width="2"/>':use('house',0,3,1.2))+label(0,26,n)+(i===1?label(0,43,'Ярмарочный луг'):'')+'<circle r="19" fill="transparent"/></g>').join('')
+let p=P[sel],hours=route.slice(1).reduce((u,k,m)=>u+cost(edge(route[m],k)),0)
+$('panel').innerHTML='<small>АТЛАС　/　'+(sel+1)+' из 20</small><h2>'+p[2]+'</h2><p>'+p[3]+'</p>'+(changes[S][sel]?'<p class=note>● '+changes[S][sel]+'</p>':'')+(sel!==a?'<button onclick="pick('+a+')">↩ К отряду · '+P[a][2]+'</button>':'')+'<hr><small>ОТРЯД　/　'+hours+' Ч В ПУТИ</small><h2>'+P[a][2]+'</h2>'+(end(a)?'<p>Граница пройдена. Конец главы.</p>':E.filter(e=>e.slice(0,2).includes(a)&&(!e[4]||show)).map(e=>{let k=e[0]==a?e[1]:e[0];return '<button '+(closed(e)?'disabled':'onclick="go('+k+')"')+'>'+(end(k)?'◆ ':e[4]?'┄ ':'→ ')+P[k][2]+' · '+(closed(e)?'затоплено':cost(e)+' ч')+'</button>'}).join(''))+'<p class=mini>Кнопки ведут из текущего места. Время условное, без сна и встреч. Смена состояния начинает путь заново. Оранжевые метки показывают перемены.</p><div id=trail>'+route.map(i=>P[i][2]).join(' → ')+'</div>'+(route.length>1?'<button onclick="route.pop();pick(last())">Отменить шаг в макете</button>':'')
+$('panel').scrollTop=0}
+function pick(i){sel=i;draw()}
+function go(k){route.push(k);pick(k)}
+$('tracks').onclick=function(){show=!show;this.textContent='Тропы '+(show?'✓':'○');draw()}
+$('newrun').onclick=()=>{route=[0];pick(0);fit()}
+$('season').onchange=function(){S=this.selectedIndex;$('newrun').click()}
+let x,y,W,H
+function set(){svg.setAttribute('viewBox',[x,y,W,H].join(' '))}
+function fit(){let q=svg.clientWidth/svg.clientHeight;W=Math.max(1040,820*q);H=W/q;x=520-W/2;y=390-H/2;set()}
+function zoom(z,u=.5,v=.5){if(W*z<240||W*z>5000)return;x+=W*(1-z)*u;y+=H*(1-z)*v;W*=z;H*=z;set()}
+svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:.87,e.offsetX/svg.clientWidth,e.offsetY/svg.clientHeight)}
+let drag
+svg.onpointerdown=e=>{drag=[e.clientX,e.clientY,x,y]}
+svg.onpointermove=e=>{if(!drag)return;let k=W/svg.clientWidth;x=drag[2]+(drag[0]-e.clientX)*k;y=drag[3]+(drag[1]-e.clientY)*k;set()}
+window.onpointerup=svg.onpointercancel=()=>drag=null
+window.onresize=fit;fit();draw()
+</script></html>
