@@ -1,5 +1,7 @@
 # Экспедиция семи героев
 
+> **Архив первой концепции.** Разработка продолжается в [Expedition Brothers](https://github.com/nursultan3571-spec/Expedition-Brothers). Актуальные правила игры — в [новом GDD](https://github.com/nursultan3571-spec/Expedition-Brothers/blob/main/docs/GDD.md).
+
 [Навигатор по проекту](PROJECT-INDEX.md) · [Работа с Godot](docs/GODOT.md)
 
 Один герой отправляется на север. Кого он встретит, кто дойдёт до конца и кто возглавит экспедицию после его гибели, решает сам поход.
