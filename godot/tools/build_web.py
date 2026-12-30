@@ -1,9 +1,14 @@
 """Из сборки Godot для браузера делает две удобные: страницу с файлами рядом и один автономный HTML.
-   godot --headless --path . --export-release Web build/web/index.html && python3 tools/build_web.py"""
-import base64, gzip, json, os, re, shutil
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = ROOT + '/build/web/'; P = ROOT + '/build/page/'
+   Сначала: mkdir -p build/web build/web_showcase && touch build/.gdignore
+   Глава:  godot --headless --path . --export-release Web && python3 tools/build_web.py
+   Шоукейс перевала:  godot --headless --path . --export-release "Web showcase" && python3 tools/build_web.py showcase"""
+import base64, gzip, json, os, re, shutil, sys
+KIND = '_showcase' if 'showcase' in sys.argv[1:] else ''
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W = f'{ROOT}/build/web{KIND}/'; P = f'{ROOT}/build/page{KIND}/'; ONE = f'{ROOT}/build/expedition-seven{KIND or "_chapter"}.html'
 os.makedirs(P, exist_ok=True)
-html = open(W + 'index.html', encoding='utf8').read(); js = open(W + 'index.js', encoding='utf8').read()
+html = open(W + 'index.html', encoding='utf8').read()
+if KIND: html = html.replace('Expedition Seven: первая глава', 'Expedition Seven: перевал')
+js = open(W + 'index.js', encoding='utf8').read()
 MARK = '<!-- движок -->'
 raw = {n: open(W + n, 'rb').read() for n in ('index.wasm', 'index.pck')}
 gz = {'index.wasm': gzip.compress(raw['index.wasm'], 9, mtime=0), 'index.pck': raw['index.pck']}
@@ -27,6 +32,9 @@ if (window.AudioWorklet) { const add = AudioWorklet.prototype.addModule; AudioWo
 </script>\n''' + MARK)
 one = re.sub(r'<script src="index\.js"></script>', lambda m: '<script>\n' + js.replace('</script', '<\\/script') + '\n</script>', one)
 one = re.sub(r'<link[^>]*(icon)[^>]*>', '', one)
-open(ROOT + '/build/expedition-seven-godot.html', 'w', encoding='utf8').write(one)
+open(ONE, 'w', encoding='utf8').write(one)
 for d in (W, P): print(d.replace(ROOT, ''), {f: f'{os.path.getsize(d + f) / 1048576:.2f} МБ' for f in sorted(os.listdir(d))})
-print('один файл', f'{os.path.getsize(ROOT + "/build/expedition-seven-godot.html") / 1048576:.1f} МБ')
+used = {p for t in table.values() for p in t['parts']}
+old = sorted(f for f in os.listdir(P) if re.fullmatch(r'(engine|game)-\d+\.js', f) and f not in used)
+if old: print('остались от прошлой сборки и не нужны:', ', '.join(old))
+print('один файл', ONE.replace(ROOT, ''), f'{os.path.getsize(ONE) / 1048576:.1f} МБ')

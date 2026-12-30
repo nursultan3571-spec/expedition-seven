@@ -1,0 +1,36 @@
+{
+	"format": 1,
+	"note": "Противники и их отряды. Состав отряда постоянный и под героев не подстраивается. Числа временные, как в HTML-демке.",
+	"foes": {
+		"thug": {"name": "Разбойник", "hp": 84, "atk": 10, "iv": 1.6, "def": 0.05, "art": "thug"},
+		"bow": {"name": "Стрелок", "hp": 56, "atk": 10, "iv": 2, "def": 0, "back": 1, "flank": 1, "art": "bow"},
+		"chief": {"name": "Главарь", "hp": 170, "atk": 16, "iv": 1.7, "def": 0.18, "art": "chief"},
+		"merc": {"name": "Наёмник", "hp": 125, "atk": 14, "iv": 1.5, "def": 0.22, "art": "merc"},
+		"wolf": {"name": "Волк", "hp": 74, "atk": 11, "iv": 1.05, "def": 0, "flank": 1, "art": "wolf"},
+		"boar": {"name": "Вепрь", "hp": 480, "atk": 32, "iv": 1.7, "def": 0.2, "cleave": 0.5, "art": "boar"},
+		"stone": {"name": "Каменный страж", "hp": 310, "atk": 32, "iv": 2.4, "def": 0.35, "cleave": 0.4, "art": "stone", "undead": 1},
+		"shard": {"name": "Осколок", "hp": 72, "atk": 10, "iv": 1.6, "def": 0.2, "art": "shard", "undead": 1},
+		"bird": {"name": "Скальный гриф", "hp": 260, "atk": 22, "iv": 1.35, "def": 0.05, "flank": 1, "art": "bird"},
+		"toad": {"name": "Болотник", "hp": 104, "atk": 13, "iv": 1.7, "def": 0.1, "art": "toad"},
+		"root": {"name": "Живой корень", "hp": 140, "atk": 14, "iv": 1.75, "def": 0.18, "art": "root", "undead": 1}
+	},
+	"groups": {
+		"alder": ["thug", "thug", "thug", "bow"],
+		"toll": ["thug", "thug", "thug", "thug"],
+		"caravan": ["chief", "thug", "thug", "bow"],
+		"stones": ["stone", "shard", "shard"],
+		"poach": ["merc", "merc", "bow"],
+		"desert": ["merc", "merc", "merc", "bow"],
+		"jackal": ["wolf", "wolf", "wolf", "wolf", "wolf", "wolf"],
+		"fires": ["chief", "thug", "thug", "thug", "bow", "bow"],
+		"bird": ["bird", "bird"],
+		"toads": ["toad", "toad", "toad", "toad", "toad"],
+		"boar": ["boar"],
+		"roots": ["root", "root", "root", "root"]
+	},
+	"preps": {
+		"focus": {"name": "Наточить оружие", "text": "Следующий бой: удары сильнее на 12%"},
+		"wall": {"name": "Договориться о строе", "text": "Следующий бой: получаемый урон меньше на 15%"},
+		"watch": {"name": "Назначить дозор", "text": "Следующий бой: враги начинают на 3 секунды позже"}
+	}
+}

@@ -23,11 +23,11 @@ side = dict(id='gorge', type='side', title='Ветреный перевал', bu
     ledge_x=-520, ledge_top=[round(float(v), 1) for v in prof[::10]])
 gaze = dict(id='elder', type='gaze', title='Белый Старец', button='К Белому Старцу', at_y=1380, map_view=190, clear=[[175, 120], [80, 170]], dive_seconds=2.4, rise_seconds=2.2,
     party=[[-.31, .03], [-.02, -.05], [.27, .05]], near=dict(tex='near', rect=[905, 1120, 620, 440], edge_z=-1.75),
-    # t — секунда, pos — где камера (1 = 100 px карты), pitch — наклон вниз в градусах, fov — угол обзора
-    camera=[dict(t=0, pos=[0, 0, -.15], pitch=90, fov=40), dict(t=1.4, pos=[0, 2.0, .62], pitch=69, fov=40), dict(t=2.9, pos=[0, 1.45, 1.35], pitch=47, fov=40),
+    # t — секунда, pos — где камера (1 = 100 px карты), fall — её высота как доля той, с которой вид совпадает с картой, pitch — наклон вниз в градусах, fov — угол обзора
+    camera=[dict(t=0, pos=[0, 0, -.15], fall=1, pitch=90, fov=40), dict(t=1.4, pos=[0, 0, .62], fall=.77, pitch=69, fov=40), dict(t=2.9, pos=[0, 1.45, 1.35], pitch=47, fov=40),
             dict(t=5.4, pos=[-.10, .66, 1.85], pitch=14, fov=40), dict(t=7.0, pos=[-.14, .56, 1.95], pitch=3, fov=39), dict(t=10.8, pos=[-.10, .50, 2.05], pitch=-23, fov=39), dict(t=12.0, pos=[-.05, .54, 2.15], pitch=-24, fov=39.5),
             dict(t=16.4, pos=[.75, 1.30, 4.3], pitch=-9.5, fov=60), dict(t=19.0, pos=[.90, 1.36, 4.5], pitch=-9.2, fov=60),
-            dict(t=21.8, pos=[0, 1.45, 1.35], pitch=47, fov=42), dict(t=23.8, pos=[0, 0, -.15], pitch=90, fov=40)], uncut_at=21.6,
+            dict(t=21.8, pos=[0, 1.45, 1.35], pitch=47, fov=42), dict(t=23.8, pos=[0, 0, -.15], fall=1, pitch=90, fov=40)], uncut_at=21.6,
     wash=[[0, 0], [4.6, 1], [7.4, 24], [9.4, 48], [12.6, 98], [30, 135]], title_from=14.8, title_to=18.8, theme_at=3.6, hint=260,
     sun=[.30, .62], reveal=dict(elevation=330, radius=1500),
     vale=dict(tex='vale', trees='region_01_vale_trees', px_per_unit=30, x0=1024, z0=-70, profile=[[-70, 1.9], [-46, 1.0], [-34, .1], [-28, -.45], [-22, -1.7], [-16, -3.1], [-9, -3.5], [0, -3.6]], side_rise=3.2),

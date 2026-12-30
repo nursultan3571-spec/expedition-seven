@@ -51,11 +51,11 @@ func _run() -> void:
 	for m: Dictionary in main.region.data["massifs"]:
 		if m["id"] == "pk":
 			peak = Vector2(m["x"], float(m["y"]) - float(m["depth"]) * 0.45)
-	_ok(main.fog.opened[int(peak.y / WarFog.CELL) * main.fog.w + int(peak.x / WarFog.CELL)] > 0.9, "Белый Старец остался раскрашенным на карте")
+	_ok(main.fog.opened[int(peak.y / main.fog.cell) * main.fog.w + int(peak.x / main.fog.cell)] > 0.9, "Белый Старец остался раскрашенным на карте")
 	print("Снова, ×3 и с пропуском сцен")
 	main.toggle_go()
 	_ok(main.walked == start and main.going, "кнопка в конце начинает путь заново")
-	_ok(main.fog.opened[int(peak.y / WarFog.CELL) * main.fog.w + int(peak.x / WarFog.CELL)] < 0.1, "карта снова не раскрашена")
+	_ok(main.fog.opened[int(peak.y / main.fog.cell) * main.fog.w + int(peak.x / main.fog.cell)] < 0.1, "карта снова не раскрашена")
 	main.fast = true
 	var b: Dictionary = _walk(main, 0.05, true)
 	print("  порядок: ", b["order"], ", секунд ", snappedf(b["seconds"], 0.1))

@@ -1,2 +1,5 @@
 .godot/
 build/
+__pycache__/
+tools/painter/scene_land
+tools/painter/scene_props

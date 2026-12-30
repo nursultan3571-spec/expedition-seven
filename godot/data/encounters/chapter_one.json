@@ -1,0 +1,102 @@
+{
+	"format": 1,
+	"note": "Где и когда случаются встречи первой главы, сами сцены в chapter_one_events.json. slots: где на дороге (доля пути) что случается. pools: из чего выбирать мирную сцену. weights: что выпадает чаще при усталости, ночью, без еды.",
+	"slots": {
+		"e1a": [[0.5, "peace"]],
+		"e1b": [[0.5, "peace"]],
+		"e3a": [[0.28, "peace"], [0.68, "fight"]],
+		"e3b": [[0.28, "peace"], [0.66, "fight"]],
+		"e5w": [[0.18, "peace"], [0.5, "fight"], [0.8, "recruit"]],
+		"e5m": [[0.18, "peace"], [0.5, "fight"], [0.8, "recruit"]],
+		"e5e": [[0.18, "peace"], [0.5, "fight"], [0.8, "recruit"]],
+		"e7a": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]],
+		"e7b": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]],
+		"e7c": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]],
+		"e7d": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]],
+		"e7e": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]],
+		"e7f": [[0.13, "courier"], [0.38, "fight"], [0.62, "recruit_or_peace"], [0.86, "echo"]]
+	},
+	"pools": {
+		"e1a": ["kite", "cart"],
+		"e1b": ["geese", "cart"],
+		"e3a": ["marker", "rain", "trader"],
+		"e3b": ["fishers", "spring", "trader"],
+		"e5w": ["wagon", "field", "refugees", "coldcamp", "silent", "trader", "carto"],
+		"e5m": ["altar", "field", "spring", "refugees", "coldcamp", "silent", "trader", "carto"],
+		"e5e": ["herbs", "fallen", "courier", "spring", "refugees", "coldcamp", "silent", "trader", "carto"],
+		"e7a": ["glass", "well", "spring", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"],
+		"e7b": ["field", "rain", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"],
+		"e7c": ["field", "spring", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"],
+		"e7d": ["mistbell", "spring", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"],
+		"e7e": ["marked", "fallen", "herbs", "spring", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"],
+		"e7f": ["silver", "grove", "refugees", "coldcamp", "silent", "lights", "trader", "altar", "wagon"]
+	},
+	"fair": ["shooting", "puppet", "healers"],
+	"fights": {
+		"e3a": "alder",
+		"e3b": "toll",
+		"e5w": "caravan",
+		"e5m": "stones",
+		"e5e": "poach",
+		"e7a": "jackal",
+		"e7b": "fires",
+		"e7c": "bird",
+		"e7d": "toads",
+		"e7e": "boar",
+		"e7f": "roots"
+	},
+	"weights": [
+		{"ids": ["spring", "grove", "altar", "rain"], "over": "fatigue", "than": 45, "yes": 5, "no": 0.5},
+		{"ids": ["silent", "coldcamp", "refugees", "mistbell"], "over": "night", "than": 0.15, "yes": 4, "no": 0.7},
+		{"ids": ["lights"], "over": "night", "than": 0.15, "yes": 9, "no": 0},
+		{"ids": ["trader", "wagon"], "below": "food_per_hero", "than": 2, "yes": 6, "no": 0.5}
+	],
+	"road_scenes": ["refugees", "coldcamp", "silent", "trader", "carto", "lights", "altar", "wagon", "spring", "field", "rain"],
+	"stops": {
+		"bridge": [{"id": "q1"}],
+		"meadow": [{"id": "fair"}],
+		"mill": [{"id": "millact"}, {"id": "q2", "flag": "q1", "text": "Найти кучера Тима"}],
+		"tower": [{"id": "toweract"}, {"id": "q2", "flag": "q1", "text": "Найти кучера Тима"}],
+		"lodge": [{"id": "lodgeact"}, {"id": "q2", "flag": "q1", "text": "Найти кучера Тима"}],
+		"k5": [{"id": "q4", "flag": "q3", "text": "Сдать почтовую сумку"}, {"id": "ecRef", "flag": "refHelp"}, {"id": "ecFire", "flag": "beacon"}, {"id": "ecMap", "flag": "cartoHelp"}, {"id": "ecLie", "flag": "cartoLie"}, {"id": "ecCour", "flag": "courier"}]
+	},
+	"echoes": [
+		["carHelp", "carHelpE"],
+		["carPass", "carPassE"],
+		["stHelp", "stHelpE"],
+		["stPass", "stPassE"],
+		["drHelp", "drHelpE"],
+		["drPass", "drPassE"],
+		["carTry", "tryE"],
+		["stTry", "tryE"],
+		["drTry", "tryE"]
+	],
+	"recruit_texts": [
+		{"title": "Кто-то ждёт у дороги", "text": "Сидит на дорожной сумке и явно ждёт не вас. Но раз уж вы здесь."},
+		{"title": "Дым у обочины", "text": "Маленький костёр, одна кружка. Хозяин костра поднимает руку."},
+		{"title": "Попутный шаг", "text": "Кто-то догоняет вас с самого поворота и наконец решается заговорить."}
+	],
+	"map_notes": {
+		"e7a": "голодная стая",
+		"e7b": "разбойничий лагерь",
+		"e7c": "гнездо грифов",
+		"e7d": "болотники",
+		"e7e": "огромный вепрь",
+		"e7f": "живые корни"
+	},
+	"aftermath": [
+		{"flag": "cartHelp", "text": "Торговец у ворот предупреждает каждый уходящий отряд, как предупредил вас."},
+		{"flag": "medHelp", "text": "Лекари на Ярмарочном лугу научились снимать холодные ожоги."},
+		{"flag": "cartoHelp", "text": "Северный лист карты закончен. По нему уже ходят другие."},
+		{"flag": "cartoLie", "text": "На картах севера осталась дорога, которой никогда не было.", "unless": "lieFixed"},
+		{"flag": "lieFixed", "text": "Выдуманная дорога стёрта с карты. Гонец сделал это сам, с вашего разрешения."},
+		{"flag": "refHelp", "text": "Три семьи дошли. Одна из них вернулась на север и держит общую кухню."},
+		{"flag": "refGreed", "text": "Беженцы дошли до луга с пустыми руками. Ваш отряд там помнят."},
+		{"flag": "beacon", "text": "Старая застава снова отвечает на сигналы. Огонь поддерживают по очереди."},
+		{"flag": "courier", "text": "Письмо гонца доставлено с целой печатью. Новых отрядов пока не отправляют."},
+		{"flag": "silentHelp", "text": "Молчаливого путника больше никто не встречал. Кажется, его служба закончена."},
+		{"flag": "altar", "text": "Алтарь Хранительницы Дорог светится по ночам. Путники сворачивают к нему сами."},
+		{"flag": "warn", "text": "Ваши предупредительные знаки стоят у дороги. Кто-то уже свернул вовремя."},
+		{"flag": "campNote", "text": "Палата узнала, что случилось с пропавшим отрядом. Имена внесены в книгу."}
+	]
+}

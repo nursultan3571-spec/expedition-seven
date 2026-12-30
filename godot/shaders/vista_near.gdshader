@@ -16,11 +16,12 @@ void fragment() {
 	float side = abs(p.x - .1) - 2.75;
 	float d = min(p.z - edge_z - .10 * p.x * p.x * .55 + .28 * p.x * .3, -side) + n;
 	d += (1. - cut) * 4.;
-	if (d < 0.) discard;
+	float px = min(fwidth(d), .3);                                     // край вдали тоньше точки: без сглаживания он рассыпается в пунктир
+	if (d < -px) discard;
 	vec3 c = texture(tex, (w - rect.xy) / rect.zw).rgb;
 	c = light_it(c, w, 1., 0.);
 	c *= 1. - .30 * smoothstep(.22, .0, d);                            // земля темнеет к обрыву
-	c = mix(c, vec3(.20, .13, .09), smoothstep(.022, .010, d) * .85);   // чернильная кромка
+	c = mix(c, vec3(.20, .13, .09), smoothstep(max(.022, px * 1.9), max(.010, px * .9), d) * .85);   // чернильная кромка
 	ALBEDO = lin(c);
-	ALPHA = 1.;
+	ALPHA = smoothstep(-px, px * .3, d);
 }

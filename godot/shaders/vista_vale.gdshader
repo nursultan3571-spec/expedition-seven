@@ -12,7 +12,7 @@ void fragment() {
 	float cs = smoothstep(.52, .66, fb(p.xz * .075 + vec2(-g_time * .03, 2.)));
 	c *= g_tint * (1. - cs * .30 * (1. - g_night) * vec3(1., .88, .66));
 	c = mix(c, g_haze * mix(g_tint, vec3(1), .3), smoothstep(8., 85., d) * .62);
-	vec3 pap = paper_lit(paper(p.xz * 26.)) * .97;
+	vec3 pap = paper_dim(paper(p.xz * 26.)) * .97;
 	ALBEDO = lin(bleed(c, pap, ink, wash_r(p), p.xz * 22.).rgb);
 	ALPHA = smoothstep(0., .02, min(min(UV.x, 1. - UV.x), UV.y));
 }
